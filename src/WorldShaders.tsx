@@ -5,7 +5,7 @@ import * as T from 'three';
 /** Static, camera-relative atmosphere. No time uniform or animation loop. */
 export function WorldSky({day=false}:{day?:boolean}){
  const uniforms=useMemo(()=>({zenith:{value:new T.Color(day?'#739fc5':'#070c19')},horizon:{value:new T.Color(day?'#d9e1df':'#263246')},glow:{value:new T.Color(day?'#fff2dc':'#72523c')},daylight:{value:day?1:0}}),[day]);
- return <mesh frustumCulled={false} renderOrder={-1000}>
+ return <mesh userData={{focusable:false}} frustumCulled={false} renderOrder={-1000}>
   <sphereGeometry args={[1,24,16]}/>
   <shaderMaterial uniforms={uniforms} side={T.BackSide} depthWrite={false} toneMapped={false}
    vertexShader={`varying vec3 skyDirection;void main(){skyDirection=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}`}
