@@ -1373,7 +1373,7 @@ function Finish({
   preview?: boolean;
   atmosphere: boolean;
 }) {
-  const { gl, scene, camera, size, invalidate } = useThree(),quality=useSceneQuality();
+  const { gl, scene, camera, size, viewport, invalidate } = useThree(),quality=useSceneQuality();
   const composer = useMemo(() => {
     const c = new EffectComposer(gl);
     c.addPass(new RenderPass(scene, camera));
@@ -1405,9 +1405,12 @@ function Finish({
     return c;
   }, [gl, scene, camera, preview,quality.portable]);
   useEffect(() => {
+    composer.setPixelRatio(viewport.dpr);
     composer.setSize(size.width, size.height);
+    gl.domElement.dataset.postWidth=String(composer.readBuffer.width);
+    gl.domElement.dataset.postHeight=String(composer.readBuffer.height);
     invalidate();
-  }, [composer, size, invalidate]);
+  }, [composer, size.width, size.height, viewport.dpr, gl, invalidate]);
   useEffect(() => () => {composer.passes.forEach(pass=>pass.dispose());composer.dispose();}, [composer]);
   useFrame((_, delta) => {
     composer.render(delta);

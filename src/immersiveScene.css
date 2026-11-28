@@ -58,3 +58,16 @@
  .scene-area .scene-controls {margin-top:0;}
  .scene-area .circuit-inset {display:none;}
 }
+
+/* Expanded Vegas has no collapsed seat panel to reserve space for. */
+[data-immersive=true].scene-area .model-caption {bottom:0;height:auto;min-height:calc(36px + env(safe-area-inset-bottom));padding:8px max(18px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));font-size:9px;}
+[data-immersive=true].scene-area .model-caption>span:last-child {font-size:9px;}
+[data-immersive=true].scene-area .track-demo>button,[data-immersive=true].scene-area .scene-controls>summary {min-height:44px;}
+@media(max-width:760px) and (min-height:501px){
+ [data-immersive=true].scene-area .scene-bottom {bottom:calc(56px + env(safe-area-inset-bottom));}
+ [data-immersive=true].scene-area .track-demo {bottom:calc(195px + env(safe-area-inset-bottom));}
+ [data-immersive=true].scene-area.mode-seat .track-demo {bottom:calc(56px + env(safe-area-inset-bottom));}
+}
+@media(max-height:500px) and (min-width:500px){
+ .scene-area .scene-bottom {justify-content:flex-end;}
+}

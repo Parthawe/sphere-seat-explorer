@@ -1,3 +1,4 @@
+import useSceneQuality from './useSceneQuality';
 import type {RaceLighting} from './raceLighting';
 import {attachSeatedPointerControls} from './seatedPointerControls';
 import useDoubleTapFocus from './useDoubleTapFocus';
@@ -321,7 +322,7 @@ function Unavailable({
   return <>{children}</>;
 }
 export default function Scene(props: Props) {
-  const [lost, setLost] = useState(false);
+  const [lost, setLost] = useState(false),quality=useSceneQuality();
   const fallback = (
     <Unavailable onUnavailable={props.onUnavailable}>
       <div className="scene-fallback">
@@ -340,7 +341,7 @@ export default function Scene(props: Props) {
       <Canvas
         frameloop="demand"
         shadows="soft"
-        dpr={[1, 1.6]}
+        dpr={quality.dpr}
         camera={{
           position:
             props.mode === "seat"
