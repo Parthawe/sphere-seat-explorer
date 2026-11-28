@@ -12,7 +12,7 @@ import type { SphereDisplay } from "./rendering";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   Component,
-  useEffect,
+  useCallback, useEffect,
   useMemo,
   useRef,
   useState,
@@ -215,22 +215,25 @@ function Rig({ selection, mode, reset, preview, onReady, previewLook, replay }: 
     camera,
     invalidate,
   ]);
+  const finishArrival=useCallback(()=>{const flight=transition.current;if(flight){settleCamera(camera as T.PerspectiveCamera,target.current,flight.position,flight.target,flight.toFov);controls.current?.target.copy(flight.target);gl.domElement.dataset.seatFov=String(flight.toFov);invalidate();}transition.current=null;lookGoal.current=null;gl.domElement.dataset.cameraState="ready";},[camera,gl,invalidate]);
   useEffect(() => {
     if (mode !== "seat" || preview) return;
     return attachSeatedPointerControls(gl.domElement,camera as T.PerspectiveCamera,{
-      onStart:()=>{const flight=transition.current;if(flight){settleCamera(camera as T.PerspectiveCamera,target.current,flight.position,flight.target,flight.toFov);controls.current?.target.copy(flight.target);gl.domElement.dataset.seatFov=String(flight.toFov);invalidate();}transition.current=null;lookGoal.current=null;gl.domElement.dataset.cameraState="ready";},
+      onStart:finishArrival,
       onLook:(yaw,pitch)=>{const desired=new T.Vector3(...seatedLookTarget(camera.position,yaw,pitch));if(matchMedia('(prefers-reduced-motion: reduce)').matches){target.current.copy(desired);camera.lookAt(target.current);}else lookGoal.current=desired;},
       onZoom:fov=>{gl.domElement.dataset.seatFov=String(fov);},invalidate,pitchLimits:[-.8,.9],maxFov:110,wheelScale:.035,
     });
-  }, [mode,preview,gl,camera,invalidate]);
+  }, [mode,preview,gl,camera,invalidate,finishArrival]);
   useEffect(() => {
     const el = gl.domElement;
     const zoom = (event: Event) => {
       const direction = (event as CustomEvent<number>).detail;
       if (mode === "seat" || preview) {
+        finishArrival();
         const c = camera as T.PerspectiveCamera;
         c.fov = T.MathUtils.clamp(c.fov + direction * 6, 35, 110);
         c.updateProjectionMatrix();
+        gl.domElement.dataset.seatFov=String(c.fov);
       } else {
         const c = controls.current;
         if (c) {
@@ -250,7 +253,7 @@ function Rig({ selection, mode, reset, preview, onReady, previewLook, replay }: 
     };
     el.addEventListener("viewpointzoom", zoom);
     return () => el.removeEventListener("viewpointzoom", zoom);
-  }, [camera, gl, invalidate, mode, preview]);
+  }, [camera, gl, invalidate, mode, preview,finishArrival]);
   useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     const reduce = () => {

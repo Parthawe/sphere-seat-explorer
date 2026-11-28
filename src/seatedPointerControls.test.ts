@@ -5,6 +5,8 @@ import {attachSeatedPointerControls,pinchedFieldOfView} from './seatedPointerCon
 import {seatedLookTarget} from './seatLook';
 
 class Surface extends EventTarget{
+ ownerDocument=Object.assign(new EventTarget(),{defaultView:new EventTarget(),hidden:false});
+ clientHeight=800;
  captures=new Set<number>();
  setPointerCapture(id:number){this.captures.add(id);}
  hasPointerCapture(id:number){return this.captures.has(id);}
@@ -27,4 +29,22 @@ test('pinch keeps the eye and look fixed; remaining finger resumes without a jum
  surface.point('pointermove',1,90,200);assert(camera.getWorldDirection(new Vector3()).distanceTo(look)>.001);assert.deepEqual(camera.position,eye);
  surface.point('pointercancel',1,90,200);const previous=looked;surface.point('pointermove',1,180,200);assert.equal(looked,previous);
  surface.point('pointerdown',3,100,200);detach();assert.equal(surface.captures.size,0);surface.point('pointermove',3,180,200);assert.equal(looked,previous);
+});
+
+test('wheel settles arrival before zoom and normalizes pixel, line and page units',()=>{
+ const surface=new Surface(),camera=new PerspectiveCamera(45);let started=0;
+ const detach=attachSeatedPointerControls(surface as unknown as HTMLElement,camera,{onStart:()=>{started++;camera.fov=70;},onLook:()=>{},invalidate:()=>{}});
+ const wheel=(deltaY:number,deltaMode:number)=>{const event=Object.assign(new Event('wheel',{cancelable:true}),{deltaY,deltaMode});surface.dispatchEvent(event);return event;};
+ for(const [delta,mode] of [[160,0],[10,1],[.2,2]]){const event=wheel(delta,mode);assert.equal(camera.fov,74.8);assert(event.defaultPrevented);}
+ assert.equal(started,3);wheel(0,0);assert.equal(started,3);assert.equal(camera.fov,74.8);
+ detach();wheel(100,0);assert.equal(started,3);
+});
+test('window blur and backgrounding release captured fingers and allow a fresh drag',()=>{
+ const surface=new Surface(),camera=new PerspectiveCamera(78);let looked=0;
+ const detach=attachSeatedPointerControls(surface as unknown as HTMLElement,camera,{onStart:()=>{},onLook:()=>looked++,invalidate:()=>{}});
+ surface.point('pointerdown',1,100,200);surface.point('pointerdown',2,200,200);surface.ownerDocument.defaultView.dispatchEvent(new Event('blur'));
+ assert.equal(surface.captures.size,0);surface.point('pointermove',1,150,200);assert.equal(looked,0);
+ surface.point('pointerdown',3,100,200);surface.point('pointermove',3,120,200);assert.equal(looked,1);
+ surface.ownerDocument.hidden=true;surface.ownerDocument.dispatchEvent(new Event('visibilitychange'));assert.equal(surface.captures.size,0);surface.point('pointermove',3,180,200);assert.equal(looked,1);
+ detach();surface.ownerDocument.hidden=false;surface.ownerDocument.dispatchEvent(new Event('visibilitychange'));surface.point('pointerdown',4,100,200);assert.equal(surface.captures.size,0);
 });

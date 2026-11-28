@@ -24,3 +24,16 @@ test('double-tap focus excludes single taps, drags, pinches and cancelled touche
   dispose();tap();tap();assert.equal(calls,2,'Unmount removes gesture listeners');
  }finally{dispose();globalThis.window=original;}
 });
+
+test('capture loss cancels an unfinished tap without erasing normally completed taps',()=>{
+ const original=globalThis.window;globalThis.window=new EventTarget() as unknown as Window & typeof globalThis;
+ const owner=Object.assign(new EventTarget(),{hidden:false}),element=Object.assign(new EventTarget(),{ownerDocument:owner}) as unknown as HTMLElement;
+ let calls=0;const detach=bindDoubleTap(element,()=>calls++);
+ const send=(type:string,id=1)=>element.dispatchEvent(Object.assign(new Event(type),{pointerId:id,clientX:20,clientY:20,pointerType:'touch',isPrimary:true,button:0}));
+ const tap=(id:number)=>{send('pointerdown',id);send('pointerup',id);send('lostpointercapture',id);};
+ try{
+  tap(1);tap(2);assert.equal(calls,1,'Normal capture release after up preserves double tap');
+  send('pointerdown',3);send('lostpointercapture',3);tap(4);assert.equal(calls,1);tap(5);assert.equal(calls,2,'A lost finger does not poison future pointer IDs');
+  tap(6);owner.hidden=true;owner.dispatchEvent(new Event('visibilitychange'));owner.hidden=false;tap(7);assert.equal(calls,2,'A background interruption cannot complete an old tap');tap(8);assert.equal(calls,3);
+ }finally{detach();globalThis.window=original;}
+});

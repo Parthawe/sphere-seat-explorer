@@ -12,7 +12,7 @@ import type { ReplayFrame } from "./replayMath";
 import { sphereDisplays, type SphereDisplay } from "./rendering";
 import { BrandIdentity } from "./BrandMark";
 import { FullSeatMap } from "./FullSeatMap";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   DEFAULT,
   stands,
@@ -478,6 +478,12 @@ export default function App({
   }
  const [immersive,setImmersive]=useState(expandedFromUrl);
  useImmersiveScene(sceneRef,immersive,setImmersive);
+ useLayoutEffect(()=>{
+  const scene=sceneRef.current,heading=scene?.querySelector<HTMLElement>('.scene-heading');if(!scene||!heading)return;
+  const measure=()=>scene.style.setProperty('--vegas-heading-bottom',`${heading.offsetTop+heading.offsetHeight}px`);
+  const observer=new ResizeObserver(measure);observer.observe(heading);observer.observe(scene);measure();return()=>observer.disconnect();
+ },[]);
+
   return (
     <div className="app-shell">
       <a className="skip-link" href="#seat-controls">
