@@ -1,7 +1,7 @@
 import {useEffect,useRef} from 'react';
 import {useThree} from '@react-three/fiber';
 import {Raycaster,Vector2,Vector3} from 'three';
-import {isFocusSurface} from './focusSurface';
+import {isFocusSurface,withinCameraClip} from './focusSurface';
 
 /** Two short, nearby taps; never interpret a drag or a pinch as entry. */
 export function bindDoubleTap(element:HTMLElement,onDoubleTap:(x:number,y:number)=>void){
@@ -42,8 +42,7 @@ export default function useDoubleTapFocus(enabled:boolean,minDistance:number,onF
    const bounds=gl.domElement.getBoundingClientRect();if(!bounds.width||!bounds.height)return;
    pointer.set((x-bounds.left)/bounds.width*2-1,-(y-bounds.top)/bounds.height*2+1);
    camera.updateMatrixWorld();scene.updateMatrixWorld();ray.setFromCamera(pointer,camera);
-   ray.near=camera.near;ray.far=camera.far;
-   const hit=ray.intersectObjects(scene.children,true).find(isFocusSurface);
+   const hit=ray.intersectObjects(scene.children,true).find(hit=>isFocusSurface(hit)&&withinCameraClip(hit.point,camera));
    if(!hit)return;
    const target=hit.point.clone(),offset=camera.position.clone().sub(target),distance=offset.length();
    const next=Math.max(minDistance,distance*.55);if(next>=distance)return;
