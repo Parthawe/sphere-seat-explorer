@@ -5,6 +5,7 @@ import {isFocusSurface,withinCameraClip} from './focusSurface';
 
 /** Two short, nearby taps; never interpret a drag or a pinch as entry. */
 export function bindDoubleTap(element:HTMLElement,onDoubleTap:(x:number,y:number)=>void){
+ const owner=element.ownerDocument;
  const active=new Set<number>();
  let down:{id:number;x:number;y:number;at:number}|null=null;
  let previous:{x:number;y:number;at:number;type:string}|null=null;
@@ -25,11 +26,13 @@ export function bindDoubleTap(element:HTMLElement,onDoubleTap:(x:number,y:number
  };
  const cancel=(e:PointerEvent)=>{active.delete(e.pointerId);clear();};
  const blur=()=>{active.clear();clear();};
+ const lost=(e:PointerEvent)=>{if(active.has(e.pointerId))cancel(e);};
+ const hidden=()=>{if(owner.hidden)blur();};
  const prevent=(e:MouseEvent)=>e.preventDefault();
  element.addEventListener('pointerdown',start);element.addEventListener('pointermove',move);
- element.addEventListener('pointerup',end);element.addEventListener('pointercancel',cancel);
+ element.addEventListener('pointerup',end);element.addEventListener('pointercancel',cancel);element.addEventListener('lostpointercapture',lost);owner?.addEventListener('visibilitychange',hidden);
  element.addEventListener('dblclick',prevent);window.addEventListener('blur',blur);
- return()=>{element.removeEventListener('pointerdown',start);element.removeEventListener('pointermove',move);element.removeEventListener('pointerup',end);element.removeEventListener('pointercancel',cancel);element.removeEventListener('dblclick',prevent);window.removeEventListener('blur',blur);};
+ return()=>{element.removeEventListener('pointerdown',start);element.removeEventListener('pointermove',move);element.removeEventListener('pointerup',end);element.removeEventListener('pointercancel',cancel);element.removeEventListener('lostpointercapture',lost);owner?.removeEventListener('visibilitychange',hidden);element.removeEventListener('dblclick',prevent);window.removeEventListener('blur',blur);};
 }
 
 /** Focus existing scene geometry only; this never invents a seat or a location. */

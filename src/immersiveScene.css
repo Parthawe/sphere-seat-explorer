@@ -35,3 +35,26 @@
 
 /* Lift the existing ancestor chain above sticky page chrome without moving WebGL. */
 [data-immersive-ancestor=true] {position:relative!important;z-index:1000!important;isolation:auto!important;overflow:visible!important;transform:none!important;filter:none!important;clip-path:none!important;contain:none!important;}
+
+/* Keep Vegas camera modes below their heading and clear of the vertical tools. */
+.scene-area .view-switch {top:calc(var(--vegas-heading-bottom,180px) + 12px);left:34px;right:auto;max-width:calc(100% - 116px);}
+.scene-area .view-switch button,.scene-area .scene-tools button {min-width:44px;min-height:44px;}
+@media(max-width:1180px){.scene-area .view-switch {left:24px;}}
+@media(max-width:760px){
+ .scene-area .view-switch {left:18px;max-width:calc(100% - 96px);}
+ .scene-area .scene-heading {max-width:calc(100% - 96px);}
+}
+@media(max-width:360px){.scene-area .view-switch {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:calc(100% - 96px);gap:2px;}}
+@media(max-height:500px) and (min-width:500px){
+ .scene-area .scene-heading {top:16px;left:20px;max-width:calc(100% - 96px);}
+ .scene-area .scene-heading h1 {font-size:26px;line-height:1.1;margin:0;}
+ .scene-area .scene-heading h1>span {font-size:16px;margin-top:4px;}
+ .scene-area .scene-heading p {font-size:9px;margin-top:6px;}
+ .scene-area .view-switch {left:20px;}
+}
+@media(max-height:500px) and (min-width:500px){
+ .scene-area .track-demo {left:20px;bottom:52px;max-width:calc(100% - 96px);flex-direction:row;align-items:start;gap:6px;}
+ .scene-area .track-demo button,.scene-area .scene-controls summary {min-height:44px;}
+ .scene-area .scene-controls {margin-top:0;}
+ .scene-area .circuit-inset {display:none;}
+}

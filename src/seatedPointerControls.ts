@@ -10,6 +10,7 @@ export function pinchedFieldOfView(fov:number,previousDistance:number,distance:n
 export function attachSeatedPointerControls(element:HTMLElement,camera:PerspectiveCamera,{
  onStart,onLook,onZoom,invalidate,pitchLimits=[-1.1,.7],maxFov=105,wheelScale=.03,
 }:{onStart:()=>void;onLook:(yaw:number,pitch:number)=>void;onZoom?:(fov:number)=>void;invalidate:()=>void;pitchLimits?:[number,number];maxFov?:number;wheelScale?:number}){
+ const owner=element.ownerDocument,view=owner?.defaultView;
  const pointers=new Map<number,Point>();let last:Point|null=null,pinch:number|null=null,yaw=0,pitch=0;
  const sync=()=>{const direction=camera.getWorldDirection(new Vector3());yaw=Math.atan2(direction.x,direction.z);pitch=Math.asin(MathUtils.clamp(direction.y,-1,1));};
  const distance=()=>{const [a,b]=[...pointers.values()];return a&&b?Math.hypot(a.x-b.x,a.y-b.y):null;};
@@ -32,10 +33,13 @@ export function attachSeatedPointerControls(element:HTMLElement,camera:Perspecti
   if(element.hasPointerCapture(event.pointerId))element.releasePointerCapture(event.pointerId);
   pinch=distance();last=pointers.size===1?[...pointers.values()][0]:null;if(last)sync();
  };
- const wheel=(event:WheelEvent)=>{event.preventDefault();zoom(MathUtils.clamp(camera.fov+event.deltaY*wheelScale,35,maxFov));};
+ const release=()=>{const ids=[...pointers.keys()];pointers.clear();last=null;pinch=null;for(const id of ids)if(element.hasPointerCapture(id))element.releasePointerCapture(id);};
+ const hidden=()=>{if(owner.hidden)release();};
+ const wheel=(event:WheelEvent)=>{if(!Number.isFinite(event.deltaY)||event.deltaY===0)return;event.preventDefault();onStart();const pixels=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?Math.max(1,element.clientHeight):1);zoom(MathUtils.clamp(camera.fov+pixels*wheelScale,35,maxFov));};
+ view?.addEventListener('blur',release);owner?.addEventListener('visibilitychange',hidden);
  element.addEventListener('pointerdown',down);element.addEventListener('pointermove',move);element.addEventListener('pointerup',up);element.addEventListener('pointercancel',up);element.addEventListener('lostpointercapture',up);element.addEventListener('wheel',wheel,{passive:false});
  return ()=>{
   element.removeEventListener('pointerdown',down);element.removeEventListener('pointermove',move);element.removeEventListener('pointerup',up);element.removeEventListener('pointercancel',up);element.removeEventListener('lostpointercapture',up);element.removeEventListener('wheel',wheel);
-  for(const id of pointers.keys())if(element.hasPointerCapture(id))element.releasePointerCapture(id);
+  view?.removeEventListener('blur',release);owner?.removeEventListener('visibilitychange',hidden);release();
  };
 }

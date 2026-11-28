@@ -25,7 +25,7 @@ import HardRockStadium from './HardRockStadium';
 import CircuitPark,{createGrassTexture} from "./CircuitPark";
 import FormulaCar from "./FormulaCar";
 import {Canvas,useFrame,useThree,useLoader} from '@react-three/fiber';
-import {Component,Suspense,useEffect,useLayoutEffect,useMemo,useRef,useState,type ReactNode,type RefObject} from 'react';
+import {Component,Suspense,useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState,type ReactNode,type RefObject} from 'react';
 import * as T from 'three';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -177,21 +177,22 @@ function Rig({viewInsets,model,selection,mode,preview,autoRotate,playing,visible
   const reduce=()=>{if(control.current)control.current.enableDamping=!preference.matches;if(preference.matches&&lookGoal.current){target.current.copy(lookGoal.current);camera.lookAt(target.current);lookGoal.current=null;invalidate();}const t=tr.current;if(!preference.matches||!t)return;(camera as T.PerspectiveCamera).fov=t.toFov;(camera as T.PerspectiveCamera).updateProjectionMatrix();gl.domElement.dataset.seatFov=String(t.toFov);camera.position.copy(t.p);target.current.copy(t.t);camera.lookAt(target.current);control.current?.target.copy(target.current);tr.current=null;gl.domElement.dataset.modelReady='true';invalidate();};
   preference.addEventListener('change',reduce);return()=>preference.removeEventListener('change',reduce);
  },[camera,gl,invalidate]);
+ const finishArrival=useCallback(()=>{onManualLook();const flight=tr.current;if(flight){settleCamera(camera as T.PerspectiveCamera,target.current,flight.p,flight.t,flight.toFov);control.current?.target.copy(flight.t);gl.domElement.dataset.seatFov=String(flight.toFov);onZoomLimitsChange(flight.toFov>35,flight.toFov<105);invalidate();}tr.current=null;lookGoal.current=null;gl.domElement.dataset.modelReady='true';},[onManualLook,camera,gl,invalidate,onZoomLimitsChange]);
  // Zoom updates the lens only, preserving the selected eye position and look direction.
  useEffect(()=>{
   if(mode!=='seat'){cameraControls.current=null;return;}
-  const lens=camera as T.PerspectiveCamera,apply=(degrees:number)=>{lens.fov=T.MathUtils.clamp(degrees,35,105);lens.updateProjectionMatrix();gl.domElement.dataset.seatFov=String(lens.fov);onZoomLimitsChange(lens.fov>35,lens.fov<105);invalidate();};
-  cameraControls.current={zoomIn:()=>apply(lens.fov-10),zoomOut:()=>apply(lens.fov+10),resetZoom:()=>apply(size.width<size.height?(preview?78:90):70)};
+  const lens=camera as T.PerspectiveCamera,apply=(delta:number,absolute?:number)=>{finishArrival();lens.fov=T.MathUtils.clamp(absolute??lens.fov+delta,35,105);lens.updateProjectionMatrix();gl.domElement.dataset.seatFov=String(lens.fov);onZoomLimitsChange(lens.fov>35,lens.fov<105);invalidate();};
+  cameraControls.current={zoomIn:()=>apply(-10),zoomOut:()=>apply(10),resetZoom:()=>apply(0,size.width<size.height?(preview?78:90):70)};
   return()=>{cameraControls.current=null;};
- },[mode,camera,gl,invalidate,size.width,size.height,cameraControls,onZoomLimitsChange]);
+ },[mode,camera,gl,invalidate,size.width,size.height,cameraControls,onZoomLimitsChange,finishArrival]);
  // In seated mode orbit around the eye position, never move the camera through the stands.
  useEffect(()=>{if(mode!=='seat'||preview)return;const c=control.current;if(c)c.enabled=false;
   return attachSeatedPointerControls(gl.domElement,camera as T.PerspectiveCamera,{
-   onStart:()=>{onManualLook();const flight=tr.current;if(flight){settleCamera(camera as T.PerspectiveCamera,target.current,flight.p,flight.t,flight.toFov);control.current?.target.copy(flight.t);gl.domElement.dataset.seatFov=String(flight.toFov);onZoomLimitsChange(flight.toFov>35,flight.toFov<105);invalidate();}tr.current=null;lookGoal.current=null;gl.domElement.dataset.modelReady='true';},
+   onStart:finishArrival,
    onLook:(yaw,pitch)=>{const desired=new T.Vector3(...seatedLookTarget(camera.position,yaw,pitch));if(matchMedia('(prefers-reduced-motion: reduce)').matches){target.current.copy(desired);camera.lookAt(target.current);}else lookGoal.current=desired;},
    onZoom:fov=>{gl.domElement.dataset.seatFov=String(fov);onZoomLimitsChange(fov>35,fov<105);},invalidate,
   });
- },[mode,preview,selection.bank,selection.section,selection.row,selection.seat,reset,model,camera,gl,invalidate,onZoomLimitsChange,onManualLook]);
+ },[mode,preview,selection.bank,selection.section,selection.row,selection.seat,reset,model,camera,gl,invalidate,onZoomLimitsChange,onManualLook,finishArrival]);
 
  useFrame((_,delta)=>{const t=tr.current;if(!t){if(preview&&autoRotate&&playing&&visible){const o=orbit.current;o.time+=Math.min(delta,.05);camera.position.copy(o.eye).sub(o.target).applyAxisAngle(T.Object3D.DEFAULT_UP,Math.sin(o.time*.22)*.12).add(o.target);gl.domElement.dataset.previewOrbit=String(o.time);invalidate();}if(mode!=='seat')control.current?.update();const goal=lookGoal.current;if(goal&&mode==='seat'){target.current.lerp(goal,1-Math.exp(-Math.min(delta,.05)*18));if(target.current.distanceTo(goal)<.01){target.current.copy(goal);lookGoal.current=null;}camera.lookAt(target.current);invalidate();}else if(following&&mode==='seat'){target.current.lerp(lead.current,1-Math.exp(-delta*5));camera.lookAt(target.current);invalidate();}return;}const f=flightProgress(t.started,performance.now(),t.duration),e=sampleFlight(t.from,t.p,t.fromT,t.t,f,camera.position,target.current),lens=camera as T.PerspectiveCamera;lens.fov=T.MathUtils.lerp(t.fromFov,t.toFov,e);lens.updateProjectionMatrix();gl.domElement.dataset.seatFov=String(lens.fov);camera.lookAt(target.current);control.current?.target.copy(target.current);if(f===1){tr.current=null;gl.domElement.dataset.modelReady='true';}invalidate();});
  return null;
