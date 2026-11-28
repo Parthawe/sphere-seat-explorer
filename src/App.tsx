@@ -1,3 +1,5 @@
+import useViewSharing from './useViewSharing';
+import ShareLinkDialog from './ShareLinkDialog';
 import {raceLighting} from './raceLighting';
 import useSceneLoadTimeout from './useSceneLoadTimeout';
 import {expandedFromUrl,withImmersiveView} from './immersiveNavigation';
@@ -463,19 +465,8 @@ export default function App({
     navigate(selection, mode, addSaved(saved, selection), true);
     announce("Seat added to your comparison");
   };
-  async function share() {
-    const url =
-      SITE_ORIGIN + "/" +
-      seatSearch(selection, mode, saved);
-    try {
-      await navigator.clipboard.writeText(url);
-      announce("Link copied. It includes your selected seat and comparison.");
-    } catch {
-      announce("Copy the link from your address bar to share this view.");
-      const shared = new URL(url);
-      window.history.replaceState({}, "", shared.pathname + shared.search);
-    }
-  }
+  const sharing=useViewSharing(announce);
+  function share(){return sharing.share(SITE_ORIGIN+"/"+seatSearch(selection,mode,saved),"Las Vegas · modeled view and comparison");}
  const [immersive,setImmersive]=useState(expandedFromUrl);
  useImmersiveScene(sceneRef,immersive,setImmersive);
  useLayoutEffect(()=>{
@@ -1093,6 +1084,7 @@ export default function App({
           </div>
         </aside>
       </main>
+      <ShareLinkDialog url={sharing.manualUrl} onClose={sharing.closeManual}/>
       <footer className="status-bar">
         <span>
           INDEPENDENT SEAT EXPLORER <span className="footer-divider">/</span>{" "}
@@ -1102,7 +1094,7 @@ export default function App({
           <button onClick={() => setDialog("sources")}>
             Sources & accuracy
           </button>
-          <button onClick={share}>
+          <button disabled={sharing.pending} onClick={share}>
             <Icon name="share" />
             Share view
           </button>
@@ -1346,7 +1338,7 @@ export default function App({
                     );
                   })}
                 </div>
-                <button className="share-comparison" onClick={share}>
+                <button className="share-comparison" disabled={sharing.pending} onClick={share}>
                   <Icon name="share" />
                   Copy comparison link
                 </button>
