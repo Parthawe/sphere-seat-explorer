@@ -32,7 +32,7 @@ export function LightShaft({
     };
   }, [origin, target]);
   return (
-    <mesh position={position} quaternion={quaternion} renderOrder={3}>
+    <mesh userData={{focusable:false}} position={position} quaternion={quaternion} renderOrder={3}>
       <cylinderGeometry args={[0.25, 8, length, 32, 1, true]} />
       <shaderMaterial
         transparent

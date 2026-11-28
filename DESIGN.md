@@ -389,3 +389,9 @@ Validation: 266 tests and the production build passed. Repeated day/night/low-su
 
 A final motion review found that double-tap focusing passed 650 to a seconds-based flight helper in both Vegas and the shared seating renderer. Corrected it to 0.65 seconds; this was hidden by reduced-motion-only interaction audits.
 The expanded interaction audit also passed grid/map/reference dialogs, nested Escape handling, pinch zoom, retained canvas and interrupted camera transitions. The animated double-tap regression now checks both Bahrain and Vegas and requires completion within 1.8 seconds. Session hit-target/reload checks also passed at 320×740. CodeRabbit was requested on PR #2, but its included-review rate limit prevented a review; no paid override was used.
+
+### Focus on circuit surfaces · 28 November 2026
+
+Double-tap focus must target visible venue geometry. The atmospheric Sky mesh was previously eligible as a destination, allowing empty-sky taps to aim the camera outside the circuit. Exclude both sky implementations and rendered light shafts, reject hidden ancestors and the actual hidden/transparent material hit on multi-material meshes, and restrict the ray to the camera's near/far range. Preserve gestures, reduced motion, seat positions and the existing layout.
+
+Validation: 269 tests and the production build passed. New regression fixtures use Three's actual Sky geometry, an effect in front of a physical surface, hidden ancestors and multi-material faces. These checks concern camera targeting, not seat accuracy or live race data.
