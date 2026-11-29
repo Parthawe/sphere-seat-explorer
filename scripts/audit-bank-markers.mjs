@@ -61,7 +61,7 @@ try {
    await page.waitForFunction(()=>document.activeElement.className==='circuit-model-canvas');
    assert.equal(new URL(page.url()).searchParams.get('camera'),'stand');
   }else if(race==='italy')assert.fail('Dense Monza overview needs grouped markers');
-  await page.getByRole('button',{name:'Open circuit map',exact:true}).click();
+  await page.getByRole('button',{name:/^(Open circuit map|Show modeled location on circuit map)$/}).click();
   const dialog=page.locator('.circuit-overview-dialog');await dialog.waitFor({state:'visible'});
   assert.equal(await dialog.locator('.circuit-overview-banks button[aria-pressed]').count(),await page.locator('#model-bank option').count());
   await page.keyboard.press('Escape');await page.waitForFunction(()=>document.activeElement.className==='circuit-model-canvas');

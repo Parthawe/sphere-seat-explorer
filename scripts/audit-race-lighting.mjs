@@ -6,7 +6,7 @@ try{
   await page.addInitScript(()=>localStorage.setItem('usage-consent-v1','deny'));await page.goto(`${origin}/?season=${season}&race=${race}&screen=circuit&camera=seat&immersive=1`);
   const canvas=page.locator(`canvas[data-model-ready=true][data-race-light=${light}][data-race-light-basis=${basis}]`);await canvas.waitFor({timeout:90000});await page.waitForFunction(()=>document.querySelector('canvas')?.dataset.environmentSource==='outdoor-hdr');
   const notice=page.locator('.circuit-model-heading .race-light-notice');assert.match(await notice.innerText(),basis==='study'?/Time TBC/:/local/);
-  await page.getByRole('button',{name:'Open circuit map',exact:true}).click();const map=page.locator('.circuit-overview-dialog');await map.locator('.venue-map-reference summary').click();
+  await page.getByRole('button',{name:/^(Open circuit map|Show modeled location on circuit map)$/}).click();const map=page.locator('.circuit-overview-dialog');await map.locator('.venue-map-reference summary').click();
   const satellite=map.getByRole('link',{name:/Google satellite/}),url=new URL(await satellite.getAttribute('href'));assert.equal(url.searchParams.get('basemap'),'satellite');assert.equal(url.searchParams.get('api'),'1');assert.equal(await map.locator('iframe').count(),0);assert.deepEqual(google,[]);
   await map.getByRole('button',{name:'Return to selected view',exact:true}).click();await page.screenshot({path:`/tmp/f1-race-light-${race}-phone.png`});assert.deepEqual(errors,[]);console.log(`${season} ${race}: ${light}/${basis}, sky/HDR rendered, notice and coordinate map links passed without third-party requests`);await page.close();
  }

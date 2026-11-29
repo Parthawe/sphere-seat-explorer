@@ -1,0 +1,24 @@
+.model-views-dialog {width:min(480px,calc(100vw - 32px));max-height:calc(100dvh - 32px);box-sizing:border-box;padding:24px;overflow:auto;overscroll-behavior:contain;background:#111a28;color:#f7f4f1;border:1px solid #707c8e;border-radius:4px;font-family:var(--font-ui);}
+.model-views-dialog::backdrop {background:#060b16b3;}
+.model-views-dialog header {display:flex;align-items:center;justify-content:space-between;gap:16px;}
+.model-views-dialog h2 {margin:0;font:400 24px/1.3 var(--font-ui);}
+.model-views-dialog h2 span {font-size:14px;color:#cad1dc;margin-left:8px;}
+.model-views-dialog button {min-width:44px;min-height:44px;}
+.model-views-dialog header button,.model-views-list [data-remove-comparison] {display:grid;place-items:center;padding:10px;background:transparent;border:1px solid #707c8e;color:inherit;}
+.model-views-dialog p {font-size:14px;line-height:1.6;margin:16px 0;}
+.model-save-current {display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:10px 16px;background:var(--color-action);border:1px solid var(--color-action);color:#fff;font:400 14px var(--font-ui);}
+.model-save-current:disabled {opacity:.5;cursor:not-allowed;}
+.model-views-list {margin-top:16px;}
+.model-views-list>div {display:flex;gap:8px;align-items:center;border-bottom:1px solid #707c8e;padding-block:12px;}
+.model-views-list>div>button:first-child {display:grid;grid-template-columns:minmax(0,1fr) 20px;gap:5px 12px;flex:1;min-width:0;padding:10px;text-align:left;border:1px solid transparent;background:transparent;color:inherit;}
+.model-views-list>div>button:first-child[aria-pressed=true] {border-color:var(--color-signal);}
+.model-views-list span {font-size:16px;overflow-wrap:anywhere;}
+.model-views-list small {grid-column:1;font-size:12px;line-height:1.5;color:#cad1dc;}
+.model-views-list>div>button:first-child .ui-icon {grid-column:2;grid-row:1/3;align-self:center;}
+.model-views-dialog .model-views-feedback:empty {display:none;}
+.model-views-dialog footer {font-size:12px;color:#cad1dc;margin-top:20px;}
+@media(max-height:500px){.model-views-dialog {padding:16px;}.model-views-dialog p {margin-block:10px;}.model-views-list {margin-top:8px;}}
+
+.model-views-dialog button:hover:not(:disabled) {background:#293448;color:#fff;}
+.model-views-dialog .model-save-current:hover:not(:disabled) {background:var(--color-action-hover);}
+.model-views-dialog .ui-icon {width:20px;height:20px;}
