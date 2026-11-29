@@ -33,3 +33,14 @@
  .scene-location-study {left:auto;right:max(20px,env(safe-area-inset-right));bottom:calc(100px + env(safe-area-inset-bottom));width:220px;padding:6px 10px;}
  .scene-location-study .circuit-locator-compact>svg {height:44px;}
 }
+
+/* Compare model height without leaving the scene or opening the complete grid. */
+.scene-location-study {flex-wrap:wrap;}
+.scene-location-study>span {flex:1;min-width:0;}
+.scene-row-choice {display:flex;flex:0 0 100%;gap:4px;border-top:1px solid #495568;padding-top:8px;}
+.scene-row-choice button {display:flex;flex:1;min-width:0;min-height:44px;align-items:center;justify-content:center;gap:4px;padding:6px 2px;background:#111a28;color:#fff;border:1px solid #707c8e;border-radius:3px;font:400 12px var(--font-ui);}
+.scene-row-choice button[aria-pressed=true] {background:#f5f3ef;color:#15151d;border-color:#f5f3ef;}
+.scene-row-choice .row-profile {width:23px;height:18px;flex-shrink:0;}
+.scene-row-choice button:disabled {opacity:.45;}
+.scene-row-choice button:focus-visible {outline:2px solid #fff;outline-offset:2px;}
+@media(max-width:360px) {.scene-row-choice .row-profile {display:none;}}
