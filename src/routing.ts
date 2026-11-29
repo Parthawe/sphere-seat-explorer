@@ -8,6 +8,7 @@ export type Route = {
   atlas?: boolean;
   circuit?: boolean;
   camera?: 'circuit'|'stand'|'seat';
+  bank?: string;
   layout?: boolean;
   trackStudy?: boolean;
   racing?: boolean;
@@ -41,6 +42,7 @@ export function readRoute(search: string): Route {
     atlas: validSeason && screen === "vegas" && isVegas,
     circuit: validSeason && screen === "circuit",
     ...(validSeason&&screen==='circuit'&&['circuit','stand','seat'].includes(p.get('camera')??'')?{camera:p.get('camera') as 'circuit'|'stand'|'seat'}:{}),
+    ...(validSeason&&screen==='circuit'&&p.get('bank')?{bank:p.get('bank')!}:{}),
     layout: validSeason && screen === "layout",
     trackStudy: validSeason && screen === "track-study",
     racing: validSeason && screen === "racing",
