@@ -22,3 +22,7 @@
 .model-views-dialog button:hover:not(:disabled) {background:#293448;color:#fff;}
 .model-views-dialog .model-save-current:hover:not(:disabled) {background:var(--color-action-hover);}
 .model-views-dialog .ui-icon {width:20px;height:20px;}
+
+.model-views-list>div {flex-wrap:wrap;}
+.model-views-list>div>a {display:flex;align-items:center;justify-content:space-between;flex:0 0 100%;min-height:44px;box-sizing:border-box;padding:8px 10px;color:#cad1dc;font-size:12px;text-decoration:underline;text-underline-offset:3px;}
+.model-views-list>div>a:focus-visible {outline:2px solid #fff;outline-offset:2px;}

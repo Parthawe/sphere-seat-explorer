@@ -25,3 +25,7 @@ The older `sync:racing` Jolpica adapter remains disabled in commercial/racing-fe
 ## Verification
 
 Live requests, normalization and local browser CORS succeeded against real F1DB data. Four viewport journeys verified both populated 2026 tables, source credit, automatic-refresh control, no horizontal overflow/page errors and the empty 2027 state. Controlled HTTP 429, initial source outage and missing known-season tables retained real saved standings. Virtual-clock checks covered automatic source refresh, hidden-tab suspension and resume. Unit coverage includes malformed scores, fractional points, unknown IDs, YAML safeguards, partial failures and season isolation.
+
+## Snapshot refresh · 29 November 2026
+
+The existing `sync:f1db` collector refreshed both season files. The 2026 source returned published tables with 25 driver rows and 11 constructor rows. The 2027 source remained not-published with empty tables. Retrieval timestamps record the fetch, not an official publication time; no live timing or latest-race classification was inferred.

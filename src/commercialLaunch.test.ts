@@ -2,7 +2,7 @@ import {test} from 'node:test';import assert from 'node:assert/strict';
 import {commercialLaunch,commercialLaunchIssues} from './commercialLaunch';
 import {revenueScenario,observedContribution} from './revenueModel';
 test('owner confirmation does not fabricate document scope or public operator policies',()=>{
- const issues=commercialLaunchIssues(commercialLaunch);assert(issues.some(x=>x.includes('Brand/domain')));assert(issues.some(x=>x.includes('operator')));assert(issues.some(x=>x.includes('privacy')));assert(issues.some(x=>x.includes('Measurement')));
+ const issues=commercialLaunchIssues(commercialLaunch);assert(issues.some(x=>x.includes('Brand/domain')));assert(!issues.some(x=>x.includes('operator')));assert.equal(commercialLaunch.operator?.publicEmail,'pawar.d.parth@gmail.com');assert(commercialLaunchIssues({...commercialLaunch,operator:null}).some(x=>x.includes('operator')));assert(issues.some(x=>x.includes('privacy')));assert(issues.some(x=>x.includes('Measurement')));
  assert(commercialLaunchIssues({...commercialLaunch,pilot:{...commercialLaunch.pilot,stopSale:true}}).includes('Pilot is stopped'));
 });
 test('scenario separates attribution, reversals and costs from gross commission',()=>{
