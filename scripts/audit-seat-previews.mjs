@@ -15,11 +15,10 @@ try{
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));console.log(race+': preview ready, shaders active, reduced motion honored, no horizontal overflow');
  }
  await page.locator('#hero-race-choice').selectOption('bahrain');await page.waitForFunction(()=>document.querySelector('.race-3d-preview')?.getAttribute('data-preview-ready')==='true');
- await page.getByRole('group',{name:'3D preview camera'}).getByRole('button',{name:'Seat',exact:true}).click();
  await page.emulateMedia({reducedMotion:'no-preference'});
- const play=page.getByRole('button',{name:'Play preview cars',exact:true});await play.click();
+ const play=page.getByRole('button',{name:'Play 3D preview',exact:true});await play.click();
  await page.waitForFunction(()=>document.querySelector('.race-3d-preview canvas')?.getAttribute('data-cars-playing')==='true');
- await page.getByRole('button',{name:'Pause preview cars',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.race-3d-preview canvas')?.getAttribute('data-cars-playing')==='false');
+ await page.getByRole('button',{name:'Pause 3D preview',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.race-3d-preview canvas')?.getAttribute('data-cars-playing')==='false');
  for(const width of [320,768,1440]){await page.setViewportSize({width,height:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}
  await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Explore 3D',exact:true}).click();await page.locator('.circuit-model-stage[data-immersive=true] canvas[data-model-ready=true]').waitFor({timeout:90000});
  await page.getByRole('button',{name:'Seated view',exact:true}).click();await page.locator('canvas[data-model-ready=true]').waitFor({timeout:90000});
