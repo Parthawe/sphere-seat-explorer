@@ -42,7 +42,7 @@ import {bankGroundHeight,bankFrame,bankOverviewCamera,circuitOverviewCamera,circ
 RectAreaLightUniformsLib.init();
 export type ModelCameraControls={zoomIn:()=>void;zoomOut:()=>void;resetZoom:()=>void;lookAt:(direction:SeatLook)=>void};
 type Mode='circuit'|'stand'|'seat';
-type Props={interactivePreview?:boolean;lighting?:RaceLighting;viewInsets?:{top:number;bottom:number};markerLayer?:RefObject<HTMLDivElement|null>;markersReady?:boolean;autoRotate?:boolean;preview?:boolean;visible?:boolean;onZoomLimitsChange:(inward:boolean,outward:boolean)=>void;cameraControls:RefObject<ModelCameraControls|null>;model:CircuitModel;selection:ModelPosition;mode:Mode;playing:boolean;speed:number;pass:number;following:boolean;onManualLook:()=>void;roofs:boolean;reset:number;onSelect:(p:ModelPosition)=>void;onUnavailable:()=>void;onReady:()=>void};
+type Props={interactivePreview?:boolean;lighting?:RaceLighting;viewInsets?:{top:number;bottom:number};markerLayer?:RefObject<HTMLDivElement|null>;markersReady?:boolean;autoRotate?:boolean;preview?:boolean;visible?:boolean;onZoomLimitsChange:(inward:boolean,outward:boolean)=>void;cameraControls:RefObject<ModelCameraControls|null>;model:CircuitModel;selection:ModelPosition;mode:Mode;playing:boolean;speed:number;pass:number;following:boolean;onManualLook:(preserveDirection?:boolean)=>void;roofs:boolean;reset:number;onSelect:(p:ModelPosition)=>void;onUnavailable:()=>void;onReady:()=>void};
 function Instances({items,color,geometry,onClick,surface='coated',colors,metalness=.32,roughness=.46}:{colors?:string[];metalness?:number;roughness?:number;surface?:'concrete'|'coated'|'metal';items:{p:number[];s:number[];r?:number[]}[];color:string;geometry?:T.BufferGeometry;onClick?:(index:number)=>void}){
  const ref=useRef<T.InstancedMesh>(null),{invalidate}=useThree();
  // Switching the active bank replaces its mesh geometry. Restore instance transforms
@@ -150,6 +150,7 @@ function DemoCars({model,playing,selection,speed,pass,lead}:{model:CircuitModel;
 }
 function Rig({lighting,viewInsets,model,selection,mode,preview,interactivePreview,autoRotate,playing,visible,reset,cameraControls,onZoomLimitsChange,following,onManualLook,lead}:Props&{lead:RefObject<T.Vector3>}){
  const previewReset=useRef(reset),previewMode=useRef<string|null>(null),zoom=useRef<LensMotion|null>(null),orbitZoom=useRef<OrbitMotion|null>(null),zoomOffset=useRef(new T.Vector3());
+ const seatContext=useRef<{initialized:boolean;mode:Mode;reset:number;width:number;height:number;direction:SeatLook}>({initialized:false,mode,reset,width:0,height:0,direction:'left'});
  const topInset=mode==='seat'?0:viewInsets?.top,bottomInset=mode==='seat'?0:viewInsets?.bottom;
  const orbit=useRef({time:0,eye:new T.Vector3(),target:new T.Vector3()});
  const {camera,gl,invalidate,size,scene}=useThree(),control=useRef<OrbitControls|null>(null),tr=useRef<{p:T.Vector3;t:T.Vector3;started:number;duration:number;fromFov:number;toFov:number;fromOffset:number;toOffset:number;toNear:number;toFar:number;from:T.Vector3;fromT:T.Vector3}|null>(null),target=useRef(new T.Vector3()),lookGoal=useRef<T.Vector3|null>(null);
@@ -161,14 +162,22 @@ function Rig({lighting,viewInsets,model,selection,mode,preview,interactivePrevie
   invalidate();
  });
  useEffect(()=>{const c=new OrbitControls(camera,gl.domElement);c.enablePan=false;c.enableDamping=!matchMedia('(prefers-reduced-motion: reduce)').matches;c.dampingFactor=.09;c.minDistance=12;c.maxDistance=3000;c.maxPolarAngle=Math.PI*.495;control.current=c;const change=()=>invalidate(),start=()=>{tr.current=null;restoreOrbitBounds(control.current,orbitZoom.current);orbitZoom.current=null;gl.domElement.dataset.zoomState='ready';gl.domElement.dataset.modelReady='true';};c.addEventListener('change',change);c.addEventListener('start',start);return()=>{c.dispose();control.current=null;};},[camera,gl,invalidate]);
- useEffect(()=>{lookGoal.current=null;zoom.current=null;restoreOrbitBounds(control.current,orbitZoom.current);orbitZoom.current=null;gl.domElement.dataset.zoomState='ready';const bank=model.banks.find(b=>b.id===selection.bank)!,p=modelPosition(model,selection),f=bankFrame(model,bank);let position:T.Vector3,look:T.Vector3;
-  if(mode==='seat'){position=new T.Vector3(p[0],p[1]+1.15,p[2]);look=new T.Vector3(...seatStudy(model,selection,'left').target);if(preview){const direction=look.clone().sub(position);look.set(...seatedLookTarget(position,Math.atan2(direction.x,direction.z)+.18,Math.min(Math.atan2(direction.y,90),-.13)));}}
+ useEffect(()=>{
+  const previous=seatContext.current;
+  // A seat-to-seat comparison retains its lens; reset and viewport changes restore the default.
+  const preserveLens=previous.initialized&&previous.mode==='seat'&&mode==='seat'&&previous.reset===reset&&previous.width===size.width&&previous.height===size.height;
+  const preservedFov=zoom.current?.target??tr.current?.toFov??(camera as T.PerspectiveCamera).fov;
+  if(previous.mode!==mode||previous.reset!==reset)previous.direction='left';
+  Object.assign(previous,{initialized:true,mode,reset,width:size.width,height:size.height});
+  lookGoal.current=null;zoom.current=null;restoreOrbitBounds(control.current,orbitZoom.current);orbitZoom.current=null;gl.domElement.dataset.zoomState='ready';
+  const bank=model.banks.find(b=>b.id===selection.bank)!,p=modelPosition(model,selection);let position:T.Vector3,look:T.Vector3;
+  if(mode==='seat'){position=new T.Vector3(p[0],p[1]+1.15,p[2]);look=new T.Vector3(...seatStudy(model,selection,seatContext.current.direction).target);if(preview){const direction=look.clone().sub(position);look.set(...seatedLookTarget(position,Math.atan2(direction.x,direction.z)+.18,Math.min(Math.atan2(direction.y,90),-.13)));}}
   else if(mode==='stand'){const top=topInset??Math.min(size.height*.5,size.width<760?250:220),bottom=bottomInset??110,fraction=Math.max(.2,1-(top+bottom)/size.height)*.95,view=bankOverviewCamera(model,bank,size.width/size.height,fraction);position=new T.Vector3(...view.eye);look=new T.Vector3(...view.target);}
   else {const top=preview?0:(topInset??Math.min(size.height*.35,size.width<760?250:220)),bottom=preview?0:(bottomInset??110),fraction=preview?.84:Math.max(.2,1-(top+bottom)/size.height)*.95,overview=preview?circuitPreviewCamera(model,size.width/size.height):circuitOverviewCamera(model,size.width/size.height,fraction);position=new T.Vector3(...overview.eye);look=new T.Vector3(...overview.target);}
   if(scene.fog instanceof T.Fog){const d=position.distanceTo(look);scene.fog.near=mode==='circuit'?d+1000:1000;scene.fog.far=mode==='circuit'?d+3000:4500;}
   const lens=camera as T.PerspectiveCamera,fromNear=lens.near,fromFar=lens.far,toNear=mode==='circuit'?10:mode==='stand'?.5:.15,toFar=mode==='circuit'?Math.max(6500,position.distanceTo(look)+4000):6500;
   const c=control.current;if(c){c.enabled=true;c.minDistance=mode==='seat'?.1:12;c.maxDistance=mode==='circuit'?Math.max(3000,position.distanceTo(look)*1.4):3000;c.enableZoom=mode!=='seat';}
-  const fromFov=lens.fov,fromOffset=cameraViewOffset(lens),toFov=mode==='seat'?(size.width<size.height?(preview?78:90):70):45;
+  const fromFov=lens.fov,fromOffset=cameraViewOffset(lens),toFov=mode==='seat'?(preserveLens?preservedFov:size.width<size.height?(preview?78:90):70):45;
   const top=topInset??Math.min(size.height*(mode==='stand'?.5:.35),size.width<760?250:220),bottom=bottomInset??110,toOffset=mode!=='seat'&&!preview?(bottom-top)/(2*size.height):0;
   onZoomLimitsChange(toFov>35,toFov<105);
   orbit.current={time:0,eye:position.clone(),target:look.clone()};
@@ -192,19 +201,19 @@ function Rig({lighting,viewInsets,model,selection,mode,preview,interactivePrevie
  },[camera,gl,invalidate]);
  useEffect(()=>{if(!interactivePreview)return;const element=gl.domElement,handler=(event:Event)=>requestOrbitZoom((event as CustomEvent<number>).detail>0?1.18:.85);element.addEventListener('previewzoom',handler);return()=>element.removeEventListener('previewzoom',handler);},[interactivePreview,gl,requestOrbitZoom]);
  useEffect(()=>{if(mode==='seat'||preview)return;return bindOrbitWheel(gl.domElement,requestOrbitZoom);},[mode,preview,gl,requestOrbitZoom]);
- const finishArrival=useCallback(()=>{onManualLook();const flight=tr.current;if(flight){zoom.current=null;(camera as T.PerspectiveCamera).near=flight.toNear;(camera as T.PerspectiveCamera).far=flight.toFar;applyCameraProjection(camera as T.PerspectiveCamera,flight.toFov,flight.toOffset,size.width,size.height);settleCamera(camera as T.PerspectiveCamera,target.current,flight.p,flight.t,flight.toFov);control.current?.target.copy(flight.t);gl.domElement.dataset.seatFov=String(flight.toFov);onZoomLimitsChange(flight.toFov>35,flight.toFov<105);invalidate();}tr.current=null;lookGoal.current=null;gl.domElement.dataset.modelReady='true';},[onManualLook,camera,gl,invalidate,onZoomLimitsChange,size.width,size.height]);
+ const finishArrival=useCallback((preserveDirection=false)=>{if(!preserveDirection)seatContext.current.direction='left';onManualLook(preserveDirection);const flight=tr.current;if(flight){zoom.current=null;(camera as T.PerspectiveCamera).near=flight.toNear;(camera as T.PerspectiveCamera).far=flight.toFar;applyCameraProjection(camera as T.PerspectiveCamera,flight.toFov,flight.toOffset,size.width,size.height);settleCamera(camera as T.PerspectiveCamera,target.current,flight.p,flight.t,flight.toFov);control.current?.target.copy(flight.t);gl.domElement.dataset.seatFov=String(flight.toFov);onZoomLimitsChange(flight.toFov>35,flight.toFov<105);invalidate();}tr.current=null;if(!preserveDirection)lookGoal.current=null;gl.domElement.dataset.modelReady='true';},[onManualLook,camera,gl,invalidate,onZoomLimitsChange,size.width,size.height]);
  // Zoom updates the lens only, preserving the selected eye position and look direction.
  useEffect(()=>{
   if(mode!=='seat'){cameraControls.current=null;return;}
-  const lens=camera as T.PerspectiveCamera,apply=(delta:number,absolute?:number)=>{finishArrival();requestZoom(absolute??(zoom.current?.target??lens.fov)+delta);};
-  cameraControls.current={zoomIn:()=>apply(-10),zoomOut:()=>apply(10),resetZoom:()=>apply(0,size.width<size.height?(preview?78:90):70),lookAt:direction=>{finishArrival();const desired=new T.Vector3(...seatStudy(model,selection,direction).target);if(matchMedia('(prefers-reduced-motion: reduce)').matches){target.current.copy(desired);camera.lookAt(target.current);}else lookGoal.current=desired;invalidate();}};
+  const lens=camera as T.PerspectiveCamera,apply=(delta:number,absolute?:number)=>{finishArrival(true);requestZoom(absolute??(zoom.current?.target??lens.fov)+delta);};
+  cameraControls.current={zoomIn:()=>apply(-10),zoomOut:()=>apply(10),resetZoom:()=>apply(0,size.width<size.height?(preview?78:90):70),lookAt:direction=>{finishArrival(true);seatContext.current.direction=direction;const desired=new T.Vector3(...seatStudy(model,selection,direction).target);if(matchMedia('(prefers-reduced-motion: reduce)').matches){target.current.copy(desired);camera.lookAt(target.current);}else lookGoal.current=desired;invalidate();}};
   return()=>{cameraControls.current=null;};
  },[mode,model,selection,camera,gl,invalidate,size.width,size.height,cameraControls,onZoomLimitsChange,finishArrival,requestZoom]);
  // In seated mode orbit around the eye position, never move the camera through the stands.
  useEffect(()=>{if(mode!=='seat'||preview)return;const c=control.current;if(c)c.enabled=false;
   return attachSeatedPointerControls(gl.domElement,camera as T.PerspectiveCamera,{
-   onStart:finishArrival,
-   onLook:(yaw,pitch)=>{const desired=new T.Vector3(...seatedLookTarget(camera.position,yaw,pitch));if(matchMedia('(prefers-reduced-motion: reduce)').matches){target.current.copy(desired);camera.lookAt(target.current);}else lookGoal.current=desired;},
+   onStart:()=>finishArrival(true),
+   onLook:(yaw,pitch)=>{seatContext.current.direction='left';onManualLook();const desired=new T.Vector3(...seatedLookTarget(camera.position,yaw,pitch));if(matchMedia('(prefers-reduced-motion: reduce)').matches){target.current.copy(desired);camera.lookAt(target.current);}else lookGoal.current=desired;},
    requestZoom,readZoom:()=>zoom.current?.target??(camera as T.PerspectiveCamera).fov,invalidate,
   });
  },[mode,preview,selection.bank,selection.section,selection.row,selection.seat,reset,model,camera,gl,invalidate,onZoomLimitsChange,onManualLook,finishArrival,requestZoom]);
