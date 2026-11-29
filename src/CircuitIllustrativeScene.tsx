@@ -1,3 +1,4 @@
+import usePreviewKeyboardOrbit from './usePreviewKeyboardOrbit';
 import {advanceOrbit,orbitZoomRequest,restoreOrbitBounds,reportCameraMotion,type OrbitMotion} from './cameraMotion';
 import type {RaceLighting} from './raceLighting';
 import {fitStudyCamera} from './studyCamera';
@@ -45,6 +46,7 @@ function World({lighting,layout,mode='perspective',immersive=false,autoRotate,pr
  useEffect(()=>{gl.domElement.dataset.studyCamera=mode;gl.domElement.dataset.sceneSurface='studio-outline';gl.domElement.dataset.studySeats='none';invalidate();},[gl,invalidate,mode]);
 
  useEffect(()=>{if(!preview)return;const element=gl.domElement,handler=(event:Event)=>{const c=controls.current;if(!c)return;goal.current=null;zoomMotion.current=orbitZoomRequest(c,camera.position.distanceTo(c.target),zoomMotion.current,(event as CustomEvent<number>).detail>0?1.18:.85,performance.now());if(matchMedia('(prefers-reduced-motion: reduce)').matches){camera.position.sub(c.target).setLength(zoomMotion.current.target).add(c.target);restoreOrbitBounds(c,zoomMotion.current);zoomMotion.current=null;}invalidate();};element.addEventListener('previewzoom',handler);return()=>element.removeEventListener('previewzoom',handler);},[preview,camera,gl,invalidate]);
+ usePreviewKeyboardOrbit(Boolean(preview),controls,reset,()=>{goal.current=null;});
  useFrame((_,delta)=>{
   if(goal.current){const t=1-Math.exp(-Math.min(delta,.05)*8);camera.position.lerp(goal.current.eye,t);controls.current?.target.lerp(goal.current.target,t);camera.lookAt(controls.current?.target??goal.current.target);if(camera.position.distanceTo(goal.current.eye)<.002){camera.position.copy(goal.current.eye);goal.current=null;}else invalidate();}
   if(!goal.current&&autoRotate&&playing){orbitTime.current+=Math.min(delta,.05);camera.position.copy(cameraGoal.eye).applyAxisAngle(T.Object3D.DEFAULT_UP,Math.sin(orbitTime.current*.22)*.12);gl.domElement.dataset.previewOrbit=String(orbitTime.current);}
