@@ -1,3 +1,4 @@
+import usePreviewKeyboardOrbit from './usePreviewKeyboardOrbit';
 import {advanceOrbit,orbitZoomRequest,restoreOrbitBounds,reportCameraMotion,type OrbitMotion} from './cameraMotion';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import type {RaceLighting} from './raceLighting';
@@ -48,6 +49,7 @@ function HeroRig({interactive,reset,autoRotate,view,motion,reduced,active,intera
  },[interactionRef]);
  useEffect(()=>{if(!interactive)return;const c=new OrbitControls(camera,gl.domElement);controls.current=c;c.enablePan=false;c.enableZoom=true;c.enableDamping=!reduced;c.dampingFactor=.09;c.minDistance=30;c.maxDistance=1800;c.maxPolarAngle=Math.PI*.49;c.target.copy(look.current);const start=()=>{flight.current=null;restoreOrbitBounds(c,zoomMotion.current);zoomMotion.current=null;};const change=()=>invalidate();c.addEventListener('start',start);c.addEventListener('change',change);const zoom=(event:Event)=>{flight.current=null;zoomMotion.current=orbitZoomRequest(c,camera.position.distanceTo(c.target),zoomMotion.current,(event as CustomEvent<number>).detail>0?1.18:.85,performance.now());if(matchMedia('(prefers-reduced-motion: reduce)').matches){camera.position.sub(c.target).setLength(zoomMotion.current.target).add(c.target);restoreOrbitBounds(c,zoomMotion.current);zoomMotion.current=null;}invalidate();};gl.domElement.addEventListener('previewzoom',zoom);return()=>{c.dispose();controls.current=null;gl.domElement.removeEventListener('previewzoom',zoom);};},[interactive,camera,gl,invalidate]);
  useEffect(()=>{if(controls.current)controls.current.enableDamping=!reduced;},[reduced]);
+ usePreviewKeyboardOrbit(Boolean(interactive),controls,reset,()=>{flight.current=null;gl.domElement.dataset.heroCameraState='ready';},view);
  useFrame((_,delta)=>{
   if(!active)return;
   frames.current++;gl.domElement.dataset.heroFrames=String(frames.current);
@@ -59,7 +61,7 @@ function HeroRig({interactive,reset,autoRotate,view,motion,reduced,active,intera
    current.elapsed+=step;const progress=Math.min(1,current.elapsed/1.45),ease=heroCameraEase(progress);
    (camera as T.PerspectiveCamera).fov=T.MathUtils.lerp(current.fromFov,destination.current.fov,ease);(camera as T.PerspectiveCamera).updateProjectionMatrix();camera.position.lerpVectors(current.fromEye,destination.current.eye,ease);look.current.lerpVectors(current.fromTarget,destination.current.target,ease);camera.lookAt(look.current);
    if(progress===1){baseEye.current.copy(camera.position);baseTarget.current.copy(look.current);flight.current=null;gl.domElement.dataset.heroCameraState='ready';}
-   controls.current?.target.copy(look.current);return;
+   controls.current?.target.copy(look.current);reportCameraMotion(camera as T.PerspectiveCamera,look.current,gl.domElement.dataset);return;
   }
   smooth.current.x=T.MathUtils.damp(smooth.current.x,desired.current.x,5,step);smooth.current.y=T.MathUtils.damp(smooth.current.y,desired.current.y,5,step);smooth.current.scroll=T.MathUtils.damp(smooth.current.scroll,desired.current.scroll,5,step);
   const s=scratch.current;s.eye.copy(baseEye.current);s.target.copy(baseTarget.current);

@@ -1,3 +1,4 @@
+import usePreviewKeyboardOrbit from './usePreviewKeyboardOrbit';
 import {orbitZoomRequest,restoreOrbitBounds,type OrbitMotion,reportCameraMotion,advanceOrbit,applyOrbitRadius,bindOrbitWheel,advanceLens,cameraViewOffset,applyCameraProjection,type LensMotion} from './cameraMotion';
 import {raceLighting,type RaceLighting} from './raceLighting';
 import IllustrativePitBuilding from './IllustrativePitBuilding';
@@ -143,7 +144,7 @@ function DemoCars({model,playing,selection,speed,pass,lead}:{model:CircuitModel;
  return <>{fieldColors.map((c,i)=><group key={i} ref={r=>{refs.current[i]=r;}}><FormulaCar color={c} compact={i>=4} wheels={r=>{wheels.current[i]=r;}}/></group>)}</>;
 }
 function Rig({viewInsets,model,selection,mode,preview,interactivePreview,autoRotate,playing,visible,reset,cameraControls,onZoomLimitsChange,following,onManualLook,lead}:Props&{lead:RefObject<T.Vector3>}){
- const previewMode=useRef<Mode|null>(null),zoom=useRef<LensMotion|null>(null),orbitZoom=useRef<OrbitMotion|null>(null),zoomOffset=useRef(new T.Vector3());
+ const previewReset=useRef(reset),previewMode=useRef<Mode|null>(null),zoom=useRef<LensMotion|null>(null),orbitZoom=useRef<OrbitMotion|null>(null),zoomOffset=useRef(new T.Vector3());
  const topInset=mode==='seat'?0:viewInsets?.top,bottomInset=mode==='seat'?0:viewInsets?.bottom;
  const orbit=useRef({time:0,eye:new T.Vector3(),target:new T.Vector3()});
  const {camera,gl,invalidate,size,scene}=useThree(),control=useRef<OrbitControls|null>(null),tr=useRef<{p:T.Vector3;t:T.Vector3;started:number;duration:number;fromFov:number;toFov:number;fromOffset:number;toOffset:number;toNear:number;toFar:number;from:T.Vector3;fromT:T.Vector3}|null>(null),target=useRef(new T.Vector3()),lookGoal=useRef<T.Vector3|null>(null);
@@ -166,11 +167,11 @@ function Rig({viewInsets,model,selection,mode,preview,interactivePreview,autoRot
   const top=topInset??Math.min(size.height*(mode==='stand'?.5:.35),size.width<760?250:220),bottom=bottomInset??110,toOffset=mode!=='seat'&&!preview?(bottom-top)/(2*size.height):0;
   onZoomLimitsChange(toFov>35,toFov<105);
   orbit.current={time:0,eye:position.clone(),target:look.clone()};
-  const previewSwitch=preview&&previewMode.current!==null&&previewMode.current!==mode;previewMode.current=mode;
-  if((preview&&!previewSwitch)||window.matchMedia('(prefers-reduced-motion: reduce)').matches){lens.near=toNear;lens.far=toFar;applyCameraProjection(lens,toFov,toOffset,size.width,size.height);camera.position.copy(position);target.current.copy(look);camera.lookAt(look);c?.target.copy(look);tr.current=null;gl.domElement.dataset.modelReady='true';}
-  else{lens.near=Math.min(fromNear,toNear);lens.far=Math.max(fromFar,toFar);applyCameraProjection(lens,fromFov,fromOffset,size.width,size.height);tr.current={p:position,t:look,from:camera.position.clone(),fromT:target.current.clone(),started:performance.now(),duration:previewSwitch?.9:flightDuration(camera.position.distanceTo(position)),fromFov,toFov,fromOffset,toOffset,toNear,toFar};gl.domElement.dataset.modelReady='moving';}
+  const previewSwitch=preview&&previewMode.current!==null&&previewMode.current!==mode,replay=Boolean(preview&&interactivePreview&&previewMode.current!==null&&previewReset.current!==reset);previewReset.current=reset;previewMode.current=mode;
+  if((preview&&!previewSwitch&&!replay)||window.matchMedia('(prefers-reduced-motion: reduce)').matches){lens.near=toNear;lens.far=toFar;applyCameraProjection(lens,toFov,toOffset,size.width,size.height);camera.position.copy(position);target.current.copy(look);camera.lookAt(look);c?.target.copy(look);tr.current=null;gl.domElement.dataset.modelReady='true';}
+  else{lens.near=Math.min(fromNear,toNear);lens.far=Math.max(fromFar,toFar);applyCameraProjection(lens,fromFov,fromOffset,size.width,size.height);tr.current={p:position,t:look,from:camera.position.clone(),fromT:target.current.clone(),started:performance.now(),duration:(previewSwitch||replay)?.9:flightDuration(camera.position.distanceTo(position)),fromFov,toFov,fromOffset,toOffset,toNear,toFar};gl.domElement.dataset.modelReady='moving';}
   invalidate();
- },[topInset,bottomInset,model,selection.bank,selection.section,selection.row,selection.seat,mode,preview,reset,size.width,size.height,camera,gl,invalidate,scene,onZoomLimitsChange]);
+ },[topInset,bottomInset,interactivePreview,model,selection.bank,selection.section,selection.row,selection.seat,mode,preview,reset,size.width,size.height,camera,gl,invalidate,scene,onZoomLimitsChange]);
  // An OS preference change must also finish a transition already in progress.
  useEffect(()=>{
   const preference=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -203,6 +204,7 @@ function Rig({viewInsets,model,selection,mode,preview,interactivePreview,autoRot
   });
  },[mode,preview,selection.bank,selection.section,selection.row,selection.seat,reset,model,camera,gl,invalidate,onZoomLimitsChange,onManualLook,finishArrival,requestZoom]);
 
+ usePreviewKeyboardOrbit(Boolean(interactivePreview),control,reset,()=>{tr.current=null;gl.domElement.dataset.modelReady='true';},mode);
  function report(){reportCameraMotion(camera as T.PerspectiveCamera,target.current,gl.domElement.dataset);}
  useFrame((_,delta)=>{const lens=camera as T.PerspectiveCamera;const t=tr.current;if(!t){if(zoom.current){if(!advanceLens(lens,zoom.current,performance.now())){zoom.current=null;gl.domElement.dataset.zoomState='ready';}invalidate();}if(preview&&autoRotate&&playing&&visible){const o=orbit.current;o.time+=Math.min(delta,.05);camera.position.copy(o.eye).sub(o.target).applyAxisAngle(T.Object3D.DEFAULT_UP,Math.sin(o.time*.22)*.12).add(o.target);gl.domElement.dataset.previewOrbit=String(o.time);invalidate();}if(orbitZoom.current){if(!advanceOrbit(lens,target.current,orbitZoom.current,performance.now(),zoomOffset.current)){restoreOrbitBounds(control.current,orbitZoom.current);orbitZoom.current=null;gl.domElement.dataset.zoomState='ready';}invalidate();}if(mode!=='seat')control.current?.update();const goal=lookGoal.current;if(goal&&mode==='seat'){target.current.lerp(goal,1-Math.exp(-Math.min(delta,.05)*18));if(target.current.distanceTo(goal)<.01){target.current.copy(goal);lookGoal.current=null;}camera.lookAt(target.current);invalidate();}else if(following&&mode==='seat'){target.current.lerp(lead.current,1-Math.exp(-delta*5));camera.lookAt(target.current);invalidate();}report();return;}const f=flightProgress(t.started,performance.now(),t.duration),e=sampleFlight(t.from,t.p,t.fromT,t.t,f,camera.position,target.current);applyCameraProjection(lens,T.MathUtils.lerp(t.fromFov,t.toFov,e),T.MathUtils.lerp(t.fromOffset,t.toOffset,e),size.width,size.height);camera.lookAt(target.current);control.current?.target.copy(target.current);if(f===1){lens.near=t.toNear;lens.far=t.toFar;lens.updateProjectionMatrix();tr.current=null;gl.domElement.dataset.modelReady='true';}report();invalidate();});
  return null;
