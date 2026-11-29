@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {CurvePath,LineCurve3,Vector3} from 'three';import {closedTrafficTangent} from './trafficCurve';import {trafficLineOffset} from './raceTraffic';import {circuitLayoutId} from './circuitLayouts';import {buildStudyGeometry} from './circuitStudy';
+test('Sakhir lateral placement and steering are continuous through the real outline seam',()=>{
+ const data=JSON.parse(readFileSync(new URL('../public/data/circuit-layouts.json',import.meta.url),'utf8')),points=buildStudyGeometry(data[circuitLayoutId(2027,'bahrain')!]).points,path=new CurvePath<Vector3>();for(let i=1;i<points.length;i++)path.add(new LineCurve3(new Vector3(points[i-1][0],0,points[i-1][1]),new Vector3(points[i][0],0,points[i][1])));path.updateArcLengths();
+ const place=(u:number)=>{const t=new Vector3(),next=new Vector3(),a=new Vector3(),b=new Vector3(),p=path.getPointAt(u);closedTrafficTangent(path,u,t,a,b);closedTrafficTangent(path,u+.003,next,a,b);const line=trafficLineOffset(0,u,t.x*next.z-t.z*next.x,.035,.105);p.x-=t.z*line;p.z+=t.x*line;return {p,t,line};};
+ const before=place(1-1e-8),after=place(1e-8);assert(before.p.distanceTo(after.p)<1e-5);assert(before.t.distanceTo(after.t)<1e-4);assert(Math.abs(before.line-after.line)<1e-5);
+});
