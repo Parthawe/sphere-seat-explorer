@@ -44,6 +44,7 @@ export function bindOrbitWheel(element:HTMLElement,request:(factor:number)=>void
 }
 /** Expose actual rendered state for motion audits without rewriting unchanged attributes. */
 export function reportCameraMotion(camera:PerspectiveCamera,target:Vector3,data:DOMStringMap){
+ const eye=camera.position.toArray().map(n=>n.toFixed(5)).join(','),look=target.toArray().map(n=>n.toFixed(5)).join(',');if(data.cameraEye!==eye)data.cameraEye=eye;if(data.cameraTarget!==look)data.cameraTarget=look;
  const azimuth=String(Math.atan2(camera.position.x-target.x,camera.position.z-target.z));if(data.cameraAzimuth!==azimuth)data.cameraAzimuth=azimuth;
  const fov=String(camera.fov),radius=String(camera.position.distanceTo(target)),projection=String(camera.projectionMatrix.elements[9]),far=String(camera.far),near=String(camera.near);
  if(data.seatFov!==fov)data.seatFov=fov;if(data.orbitRadius!==radius)data.orbitRadius=radius;if(data.projectionY!==projection)data.projectionY=projection;if(data.cameraFar!==far)data.cameraFar=far;if(data.cameraNear!==near)data.cameraNear=near;
