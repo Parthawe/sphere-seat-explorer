@@ -1,0 +1,51 @@
+/* The circuit is the opening experience; the task row stays outside the canvas. */
+.calendar-page .season-landing {display:flex;flex-direction:column;align-items:stretch;gap:0;padding:28px 0 0;margin-bottom:36px;}
+.calendar-page .season-landing .hero-introduction {display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,440px);align-items:center;gap:40px;margin-bottom:20px;grid-row:auto;grid-column:auto;}
+.calendar-page .season-landing-copy h1 {font-size:clamp(30px,3vw,44px);line-height:1.12;margin-bottom:10px;}
+.calendar-page .season-landing-copy h1 br {display:none;}
+.calendar-page .season-landing-copy h1 em {display:block;}
+.calendar-page .season-landing-copy>p {font-size:13px;max-width:none;line-height:1.5;}
+.calendar-page .season-landing .hero-view-switch {grid-row:auto;grid-column:auto;margin:0 0 12px;}
+.calendar-page .season-landing .hero-circuit {grid-column:auto;grid-row:auto;}
+.hero-circuit .race-3d-playable {border-radius:4px;}
+.hero-circuit .race-3d-playable .race-3d-preview-stage {height:clamp(420px,54vh,620px);}
+.race-3d-playable .race-3d-renderer,.race-3d-playable .race-3d-renderer * {pointer-events:auto!important;}
+.race-3d-playable .race-3d-renderer {cursor:grab;}
+.race-3d-playable .race-3d-renderer:active {cursor:grabbing;}
+.race-3d-playable .race-3d-renderer canvas {touch-action:pan-y!important;}
+.race-3d-playable[data-touch-locked=true] .race-3d-renderer canvas {touch-action:none!important;}
+.race-3d-playable .race-3d-preview-stage:focus-visible {outline:2px solid #fff;outline-offset:-4px;}
+.playable-title {position:absolute;top:20px;left:24px;display:flex;flex-direction:column;gap:5px;pointer-events:none;color:#fff;}
+.playable-title>span {font:400 28px/1.2 var(--font-ui);letter-spacing:-.025em;}
+.playable-title>small {font:400 11px/1.5 var(--font-ui);color:#c4c8d0;}
+.playable-camera-tools {position:absolute;right:16px;top:128px;display:flex;flex-direction:column;gap:6px;}
+.playable-camera-tools button {display:grid;place-items:center;width:44px;height:44px;border:1px solid #78818e;border-radius:3px;background:#151923;color:#fff;font:400 20px var(--font-ui);cursor:pointer;}
+.playable-camera-tools button svg {width:18px;height:18px;}
+.race-3d-playable button:disabled {opacity:.5;cursor:default;}
+.race-3d-playable .race-3d-preview-credit {top:72px;right:16px;left:auto;}
+.playable-hint {position:absolute;bottom:94px;left:24px;right:76px;display:flex;align-items:center;gap:12px;pointer-events:none;color:#fff;font:400 11px/1.5 var(--font-ui);}
+.playable-hint>span {background:#151923;padding:7px 10px;border-radius:2px;}
+.playable-hint button {display:none;pointer-events:auto;min-height:44px;padding:8px 12px;border:1px solid #78818e;border-radius:3px;background:#151923;color:#fff;font:inherit;cursor:pointer;}
+.playable-explore {display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:10px 16px;background:#e10600;color:#fff!important;text-decoration:none;font:400 13px/1.4 var(--font-ui);white-space:nowrap;border-radius:3px;}
+.playable-explore:hover {background:#b90500;}
+.playable-explore:focus-visible {outline:2px solid #fff;outline-offset:3px;}
+.race-3d-playable .race-3d-preview-footer {min-height:80px;}
+@media (pointer:coarse) {.playable-hint button {display:block;}.playable-hint {flex-wrap:wrap;gap:6px;}}
+@media (max-width:760px) {
+ .calendar-page .season-landing {padding-top:22px;}
+ .calendar-page .season-landing .hero-introduction {grid-template-columns:minmax(0,1fr);gap:18px;margin-bottom:12px;}
+ .calendar-page .season-landing-copy h1 {font-size:32px;}
+ .calendar-page .season-landing-copy h1 em {display:inline;}
+ .calendar-page .season-landing-copy>p {font-size:12px;}
+ .calendar-page .hero-race-picker {max-width:none;}
+ .calendar-page .hero-race-picker select {font-size:16px;}
+ .hero-circuit .race-3d-playable .race-3d-preview-stage {height:400px;}
+ .playable-title {top:18px;left:16px;}
+ .playable-title>span {font-size:24px;}
+ .playable-hint {left:16px;right:74px;bottom:112px;}
+ .race-3d-playable .race-3d-preview-footer {min-height:98px;padding:12px 16px;}
+ .race-3d-playable .race-3d-preview-footer>span {max-width:53%;font-size:10px;}
+ .playable-explore {padding:10px;font-size:12px;gap:6px;}
+ .playable-explore .ui-icon:first-child {display:none;}
+}
+@media (max-width:360px) {.calendar-page .season-landing-copy h1 {font-size:28px;}.playable-hint>span {font-size:10px;padding:6px;}.playable-title>span {font-size:22px;}}

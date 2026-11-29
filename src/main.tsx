@@ -29,6 +29,7 @@ import "./immersiveScene.css";
 import "./installApp.css";
 import "./mobileScenes.css";
 import "./selectControls.css";
+import "./playableHero.css";
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <AppBoundary><App /></AppBoundary>
