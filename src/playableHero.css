@@ -49,3 +49,10 @@
  .playable-explore .ui-icon:first-child {display:none;}
 }
 @media (max-width:360px) {.calendar-page .season-landing-copy h1 {font-size:28px;}.playable-hint>span {font-size:10px;padding:6px;}.playable-title>span {font-size:22px;}}
+
+/* Select real modeled viewing areas without covering the track with labels. */
+.playable-title {max-width:calc(100% - 96px);}
+.playable-area-choice {pointer-events:auto;width:min(280px,100%);margin-top:5px;}
+.playable-area-choice select {display:block;width:100%;min-width:0;min-height:44px;padding:10px 44px 10px 12px;border:1px solid #78818e;border-radius:3px;background-color:#151923;color:#fff;font:400 13px/1.4 var(--font-ui);text-overflow:ellipsis;cursor:pointer;}
+.playable-area-choice select:focus-visible {outline:2px solid #fff;outline-offset:3px;}
+@media(max-width:760px) {.playable-area-choice select {font-size:16px;}.playable-area-choice {width:min(240px,100%);}}
