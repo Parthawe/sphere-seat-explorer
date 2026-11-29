@@ -439,3 +439,9 @@ Lens and orbit zoom ease toward accumulated input targets using an owned clock. 
 Validation: 284 unit tests and production build passed. Animated browser checks at 390px and 1440px cover Qatar and Vegas framing, intermediate zoom frames, repeated wheel goals, clipping continuity and reduced-motion recovery. Bahrain/Vegas arrival interruption, pointer capture recovery and double-tap duration passed. Existing expanded dialogs, pinch, landscape controls and homepage preview entry passed. No new venue geometry, seat accuracy claims or live telemetry were added. Browser checks use local Chromium; physical-device frame rates remain unmeasured.
 
 CodeRabbit review follow-up: temporarily widen orbit distance bounds when wheel input interrupts an out-of-range fly-in, then restore the original bounds on completion, interruption or reduced-motion settling. Verify reduced-motion completion on its first rendered frame, rather than allowing normal convergence to satisfy that check.
+
+### Dropdown arrow gutters · 28 November 2026
+
+Replace edge-hugging native dropdown arrows with a text-color arrow inset 14px from the trailing border and a 44px text gutter. Apply this shared rule to single-value selects; preserve the existing wrapped homepage and race-context chevrons, listboxes and multi-selects. Forced-colors mode restores the system arrow. Keyboard and platform picker behavior stay native.
+
+Validation: production build and browser inspection at 320px, 390px and 1440px passed for the Qatar immersive session control, including light/dark preferences, keyboard input, 44px height, no horizontal overflow and forced-colors fallback. Homepage, championship and circuit selectors were checked for consistent gutters and no duplicate arrows.
