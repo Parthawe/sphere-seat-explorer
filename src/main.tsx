@@ -28,6 +28,7 @@ import "./dataExperience.css";
 import "./immersiveScene.css";
 import "./installApp.css";
 import "./mobileScenes.css";
+import "./selectControls.css";
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <AppBoundary><App /></AppBoundary>
