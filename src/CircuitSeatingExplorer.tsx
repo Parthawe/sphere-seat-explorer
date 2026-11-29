@@ -1,3 +1,4 @@
+import {relativeBankPosition} from './relativeBankPosition';
 import ModelViewsDialog from './ModelViewsDialog';
 import './seatDecision.css';
 import {seatStudy,type SeatLook} from './seatStudy';
@@ -59,8 +60,9 @@ export default function CircuitSeatingExplorer({model,onBack}:{model:CircuitMode
   const observer=new ResizeObserver(measure);observer.observe(title);observer.observe(modes);observer.observe(surface);const actions=surface.querySelector<HTMLElement>('.circuit-scene-actions');if(actions)observer.observe(actions);const context=surface.querySelector<HTMLElement>('.scene-location-study');if(context)observer.observe(context);measure();return()=>observer.disconnect();
  },[mode]);
  const [look,setLook]=useState<SeatLook|null>('left');
- const manualLook=useCallback(()=>{setFollowing(false);setLook(null);},[]);
- useEffect(()=>setLook('left'),[selection.bank,selection.section,selection.row,selection.seat,mode,reset]);
+ const manualLook=useCallback((preserveDirection=false)=>{setFollowing(false);if(!preserveDirection)setLook(null);},[]);
+ useEffect(()=>setLook('left'),[mode,reset]);
+ useEffect(()=>setLook(previous=>previous??'left'),[selection.bank,selection.section,selection.row,selection.seat]);
  const comparisonRoot=useRef<HTMLElement>(null),compareButton=useRef<HTMLButtonElement>(null);
  const prepareRemoval=useListRemovalFocus(saved.map(positionKey),comparisonRoot,()=>compareButton.current);
  const cameraControls=useRef<ModelCameraControls|null>(null);
@@ -102,7 +104,7 @@ export default function CircuitSeatingExplorer({model,onBack}:{model:CircuitMode
   setFollowing(false);setSelection(position);setMode('seat');setFeedback('');
   if(grid){returnToScene.current=true;setGrid(false);}else focusModelView();
  }
- function openBank(id:string){trackUsage('stand_selected');setFollowing(false);setSelection(normalizeModelPosition(model,{bank:id}));setMode('stand');setFeedback('');focusModelView();}
+ function openBank(id:string,focusScene=true){trackUsage('stand_selected');setFollowing(false);setSelection(mode==='circuit'?normalizeModelPosition(model,{bank:id}):relativeBankPosition(model,selection,id));if(mode==='circuit')setMode('stand');setFeedback('');if(focusScene)focusModelView();}
  function openMap(ids:string[]|null=null){setOverviewBanks(ids);setOverview(true);}
  function closeMap(){setOverview(false);focusModelView();}
  function save(){if(saved.some(p=>positionKey(p)===positionKey(selection))){setSaved(saved.filter(p=>positionKey(p)!==positionKey(selection)));setFeedback('Removed from comparison.');return;}if(saved.length===3){setFeedback('Three positions saved. Remove one to compare another.');return;}setSaved([...saved,{...selection}]);setFeedback('Added to comparison.');}
@@ -118,7 +120,7 @@ export default function CircuitSeatingExplorer({model,onBack}:{model:CircuitMode
     {!ready&&!unavailable&&<div className="circuit-model-loading" role="status">Loading 3D view…<small>Circuit overview shown while loading</small></div>}
     <div ref={markerLayer} className="circuit-bank-markers" role="group" hidden={mode!=='circuit'||!ready||unavailable} aria-label="Modeled bank markers">{model.banks.map((b,i)=><button type="button" key={b.id} hidden data-bank-marker={i} aria-label={`Explore modeled bank ${b.name}`} onClick={event=>{const indices=(event.currentTarget.dataset.members??String(i)).split(',').map(Number).filter(index=>Number.isInteger(index)&&model.banks[index]);const ids=indices.map(index=>model.banks[index].id);if(ids.length>1)openMap(ids);else if(ids[0])openBank(ids[0]);}}><span className="bank-marker-single"><UiIcon name={b.kind==='lawn'?'map':'seat'}/></span><span className="bank-marker-group"><UiIcon name="layers"/></span><span data-marker-count>{i+1}</span><span className="bank-marker-name" data-marker-label>{b.name}</span></button>)}</div>
     <button aria-label="Photos & fan reports" title="Photos & fan reports" className="circuit-photo-trigger" onClick={()=>setReferencesOpen(true)}><UiIcon name="camera"/>References</button>
-    <div ref={heading} className="circuit-model-heading"><h1 className={mode==='circuit'?'':'sr-only'}>{mode==='circuit'?mediaRace.name:bank.name}</h1><select className="scene-bank-choice" aria-label="Viewing bank" value={mode==='circuit'?'':bank.id} onChange={event=>openBank(event.target.value)}><option value="" disabled>Choose a viewing area</option>{model.banks.map(area=><option key={area.id} value={area.id}>{area.name}</option>)}</select><p>{mode==='circuit'?`${model.banks.length} modeled viewing areas`:<>{mediaRace.name} · Model {bank.kind==='lawn'?'depth':'row'} {selection.row} · Position {selection.seat}</>}</p><div className="scene-session-light">{sessions.length>1&&<select aria-label="Session lighting" value={sessionId} onChange={e=>setSessionId(e.target.value)}>{sessions.map(session=><option key={session.id} value={session.id}>{session.name}</option>)}</select>}<RaceLightNotice compact race={mediaRace} lighting={lighting}/></div></div>
+    <div ref={heading} className="circuit-model-heading"><h1 className={mode==='circuit'?'':'sr-only'}>{mode==='circuit'?mediaRace.name:bank.name}</h1><select className="scene-bank-choice" aria-label="Viewing bank" value={mode==='circuit'?'':bank.id} onChange={event=>openBank(event.target.value,false)}><option value="" disabled>Choose a viewing area</option>{model.banks.map(area=><option key={area.id} value={area.id}>{area.name}</option>)}</select><p>{mode==='circuit'?`${model.banks.length} modeled viewing areas`:<>{mediaRace.name} · Model {bank.kind==='lawn'?'depth':'row'} {selection.row} · Position {selection.seat}</>}</p><div className="scene-session-light">{sessions.length>1&&<select aria-label="Session lighting" value={sessionId} onChange={e=>setSessionId(e.target.value)}>{sessions.map(session=><option key={session.id} value={session.id}>{session.name}</option>)}</select>}<RaceLightNotice compact race={mediaRace} lighting={lighting}/></div></div>
     <nav ref={cameraModes} className="circuit-camera-modes" aria-label="3D camera"><button aria-label="Full circuit" aria-pressed={mode==='circuit'} onClick={()=>{setFollowing(false);setMode('circuit');}}><UiIcon name="circuit"/>Circuit</button><button aria-label="Grandstand" aria-pressed={mode==='stand'} onClick={()=>{setFollowing(false);setMode('stand');}}><UiIcon name="layers"/>Stand</button><button aria-label={bank.kind==='lawn'?'Standing view':'Seated view'} aria-pressed={mode==='seat'} onClick={()=>setMode('seat')}><UiIcon name="seat"/>{bank.kind==='lawn'?'Standing':'Seat'}</button></nav>
     {mode==='seat'&&ready&&!unavailable&&<div className="circuit-seat-zoom" role="group" aria-label="Seated view zoom" title="Zoom keeps your modeled seat fixed">
      <button disabled={!ready||unavailable||!zoomLimits.inward} aria-label="Zoom in on seated view" title="Zoom in" onClick={()=>cameraControls.current?.zoomIn()}>+</button>

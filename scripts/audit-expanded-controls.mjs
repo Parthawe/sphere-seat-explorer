@@ -10,7 +10,7 @@ async function pinch(page,start,end){
  const cdp=await page.context().newCDPSession(page),y=400;
  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:start[0],y,id:1},{x:start[1],y,id:2}]});
  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:end[0],y,id:1},{x:end[1],y,id:2}]});
- await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await cdp.detach();
 }
 try{
  for(const [width,height,race,season] of [[390,844,'bahrain',2027],[1440,1000,'bahrain',2027],[844,390,'bahrain',2027],[320,844,'qatar',2026]]){
@@ -33,8 +33,8 @@ try{
   console.log(`${race} ${width}×${height}: grid selection, map, reference filters, nested Escape, retained canvas and cleanup passed`);await page.close();
  }
  const vegas=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'}),errors=[];vegas.on('pageerror',e=>errors.push(e.message));await vegas.addInitScript(()=>localStorage.setItem('usage-consent-v1','deny'));await vegas.goto(origin+'/?season=2026&race=las-vegas&screen=seats&view=seat&immersive=1');
- await vegas.locator('.scene-loading').waitFor({state:'hidden',timeout:90000});await vegas.locator('.scene-area canvas').waitFor({timeout:90000});
- await vegas.getByRole('button',{name:'Photos & fan reports',exact:true}).click();await usable(vegas.locator('.spectator-dialog'));await vegas.getByRole('combobox',{name:'Reference location scope'}).selectOption('venue');await vegas.keyboard.press('Escape');
+ await vegas.locator('.scene-loading').waitFor({state:'hidden',timeout:90000});await vegas.locator('.scene-area canvas').waitFor({timeout:90000});await vegas.waitForFunction(()=>document.querySelector('.scene-area canvas')?.dataset.cameraState==='ready'&&Number(document.querySelector('.scene-area canvas')?.dataset.seatFov)>0,{},{timeout:90000});
+ await vegas.getByRole('button',{name:'Photos & fan reports',exact:true}).click();await usable(vegas.locator('.spectator-dialog'));await vegas.getByRole('combobox',{name:'Reference location scope'}).selectOption('venue');await vegas.keyboard.press('Escape');await vegas.locator('.spectator-dialog').waitFor({state:'hidden'});
  assert.equal(await vegas.locator('.scene-area').getAttribute('data-immersive'),'true');await pinch(vegas,[120,270],[75,315]);const closer=Number(await vegas.locator('.scene-area canvas').getAttribute('data-seat-fov'));assert(closer>=35&&closer<100);await pinch(vegas,[75,315],[120,270]);assert(Number(await vegas.locator('.scene-area canvas').getAttribute('data-seat-fov'))>closer);
  await vegas.getByRole('button',{name:'Exit expanded 3D',exact:true}).click();assert.equal(await vegas.locator('[inert]').count(),0);assert.deepEqual(errors,[]);console.log('Vegas: reference dialog, pinch in/out, expanded-state retention and cleanup passed');await vegas.close();
  for(const [name,url,selector,ready,seatButton] of [

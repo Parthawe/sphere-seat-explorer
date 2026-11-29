@@ -22,7 +22,7 @@ try{for(const [season,race] of editions)for(const [width,height] of [[390,844],[
  assert.equal(await stage.locator('.seat-look-options [aria-pressed=true]').count(),0,'Manual looking clears the preset indicator');
  const picker=page.getByRole('combobox',{name:'Viewing bank',exact:true}),banks=await picker.locator('option').evaluateAll(options=>options.filter(option=>option.value).map(option=>option.value));
  await picker.selectOption(banks.at(-1));await page.locator('canvas[data-model-ready=true]').waitFor();
- assert.equal(new URL(page.url()).searchParams.get('bank'),banks.at(-1));assert.equal(new URL(page.url()).searchParams.get('camera'),'stand');
+ assert.equal(new URL(page.url()).searchParams.get('bank'),banks.at(-1));assert.equal(new URL(page.url()).searchParams.get('camera'),'seat');
  await stage.locator('.circuit-camera-modes button').last().click();await page.locator('canvas[data-model-ready=true]').waitFor();
  assert.equal(await retained.evaluate(element=>element.isConnected),true,'Stand changes keep the existing canvas');
  await page.getByRole('button',{name:'Show modeled location on circuit map',exact:true}).click();await page.locator('.circuit-overview-dialog[open]').waitFor();await page.keyboard.press('Escape');
