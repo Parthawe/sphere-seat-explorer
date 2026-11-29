@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {advanceTraffic,createTrafficField} from './raceTraffic';
+import {advanceTraffic,createTrafficField,trafficLineOffset} from './raceTraffic';
 
 test('traffic has irregular packs and different pace without overlapping through multiple laps',()=>{
  const field=createTrafficField(.99),original=[...field.positions],minimum=.002;
@@ -21,4 +21,11 @@ test('zero elapsed time freezes cars and restarting is deterministic',()=>{
 });
 test('a resumed tab cannot skip a large portion of a lap',()=>{
  const a=createTrafficField(),b=createTrafficField();advanceTraffic(a,120,35,.002);advanceTraffic(b,.05,35,.002);assert.deepEqual(a,b);
+});
+
+test('simulated traffic lines vary smoothly and keep each car inside its rendered road',()=>{
+ for(const [scale,halfWidth] of [[1,7],[1,8],[.035,.105]])for(let i=0;i<16;i++)for(let step=0;step<=200;step++)for(const turn of [-.2,-.03,0,.03,.2]){
+  const u=step/200,line=trafficLineOffset(i,u,turn,scale,halfWidth);assert(Number.isFinite(line));assert(Math.abs(line)+1.25*scale<halfWidth);assert(Math.abs(trafficLineOffset(i,u+1e-5,turn,scale,halfWidth)-line)<.001*scale);
+ }
+ assert(new Set(Array.from({length:16},(_,i)=>trafficLineOffset(i,.4,.02).toFixed(3))).size>8);assert(Math.abs(trafficLineOffset(4,0,.03)-trafficLineOffset(4,1,.03))<1e-12);
 });

@@ -1,0 +1,8 @@
+import {useEffect,useMemo} from 'react';import * as T from 'three';
+import {bankFrame,bankGroundHeight,type CircuitModel,type ModelBank} from './circuitSeating';import {groundHeight} from './circuitTerrain';
+/** Small static foundation contact, conformed to the modeled terrain. */
+export default function StandGroundContact({model,bank}:{model:CircuitModel;bank:ModelBank}){
+ const {geometry,size,footprint}=useMemo(()=>{const width=bank.width+8,depth=bank.rows*.88+8,g=new T.PlaneGeometry(width,depth,12,6);g.rotateX(-Math.PI/2);const vertices=g.attributes.position,frame=bankFrame(model,bank),c=Math.cos(frame.yaw),s=Math.sin(frame.yaw),base=bankGroundHeight(model,bank);for(let i=0;i<vertices.count;i++){const x=vertices.getX(i),z=vertices.getZ(i),worldX=bank.center[0]+x*c+z*s,worldZ=bank.center[1]-x*s+z*c;vertices.setY(i,groundHeight(model,worldX,worldZ)-base+.025);}g.computeVertexNormals();return {geometry:g,size:new T.Vector2(width,depth),footprint:new T.Vector2(bank.width+2,bank.rows*.88+1)};},[model,bank]);
+ useEffect(()=>()=>geometry.dispose(),[geometry]);
+ return <mesh geometry={geometry} userData={{focusable:false}} renderOrder={1}><shaderMaterial transparent depthWrite={false} polygonOffset polygonOffsetFactor={-1} uniforms={{size:{value:size},footprint:{value:footprint}}} vertexShader={`varying vec2 contactUv;void main(){contactUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`} fragmentShader={`uniform vec2 size,footprint;varying vec2 contactUv;void main(){vec2 outside=max(abs(contactUv-.5)*size-footprint*.5,0.);float a=exp(-dot(outside,outside)/1.7)*.25;gl_FragColor=vec4(.012,.016,.022,a);}`}/></mesh>;
+}
