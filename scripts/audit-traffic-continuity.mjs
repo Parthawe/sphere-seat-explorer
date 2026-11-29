@@ -22,10 +22,11 @@ try{
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.getByRole('button',{name:'Show passing cars',exact:true}).click();
   await page.waitForFunction(start=>document.querySelector('canvas')?.dataset.carProgress!==start,initial.progress);
-  // Capture immediately after the real pause handler, before a subsequent render.
-  await page.getByRole('button',{name:'Pause cars',exact:true}).evaluate(button=>{button.click();window.pausedPose=(()=>{const d=document.querySelector('canvas').dataset;return {progress:d.carProgress,line:d.carLateral,heading:d.carHeading};})();});
+  // Wait for React's pause state to reach the renderer before measuring a frozen pose.
+  await page.getByRole('button',{name:'Pause cars',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('canvas')?.dataset.carsPlaying==='false');
-  const paused=await page.evaluate(()=>window.pausedPose);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  const paused=await state();
   await region.focus();await page.keyboard.press('ArrowDown');
   await page.locator('canvas[data-model-ready=true]').waitFor();
   assert.deepEqual(await state(),paused,'Pausing and moving the camera cannot rotate or teleport cars');

@@ -1,3 +1,4 @@
+import {seatStudy,type SeatLook} from './seatStudy';
 import {closedTrafficTangent} from './trafficCurve';
 import StandGroundContact from './StandGroundContact';
 import {standLightBalance,presentationTarget,presentationOutput,subjectFogDensity} from './scenePresentation';
@@ -39,7 +40,7 @@ import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass
 import {GTAOPass} from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import {bankGroundHeight,bankFrame,bankOverviewCamera,circuitOverviewCamera,circuitPreviewCamera,footprintPlacement,localModelPosition,modelPosition,type CircuitModel,type ModelBank,type ModelPosition} from './circuitSeating';
 RectAreaLightUniformsLib.init();
-export type ModelCameraControls={zoomIn:()=>void;zoomOut:()=>void;resetZoom:()=>void};
+export type ModelCameraControls={zoomIn:()=>void;zoomOut:()=>void;resetZoom:()=>void;lookAt:(direction:SeatLook)=>void};
 type Mode='circuit'|'stand'|'seat';
 type Props={interactivePreview?:boolean;lighting?:RaceLighting;viewInsets?:{top:number;bottom:number};markerLayer?:RefObject<HTMLDivElement|null>;markersReady?:boolean;autoRotate?:boolean;preview?:boolean;visible?:boolean;onZoomLimitsChange:(inward:boolean,outward:boolean)=>void;cameraControls:RefObject<ModelCameraControls|null>;model:CircuitModel;selection:ModelPosition;mode:Mode;playing:boolean;speed:number;pass:number;following:boolean;onManualLook:()=>void;roofs:boolean;reset:number;onSelect:(p:ModelPosition)=>void;onUnavailable:()=>void;onReady:()=>void};
 function Instances({items,color,geometry,onClick,surface='coated',colors,metalness=.32,roughness=.46}:{colors?:string[];metalness?:number;roughness?:number;surface?:'concrete'|'coated'|'metal';items:{p:number[];s:number[];r?:number[]}[];color:string;geometry?:T.BufferGeometry;onClick?:(index:number)=>void}){
@@ -161,7 +162,7 @@ function Rig({lighting,viewInsets,model,selection,mode,preview,interactivePrevie
  });
  useEffect(()=>{const c=new OrbitControls(camera,gl.domElement);c.enablePan=false;c.enableDamping=!matchMedia('(prefers-reduced-motion: reduce)').matches;c.dampingFactor=.09;c.minDistance=12;c.maxDistance=3000;c.maxPolarAngle=Math.PI*.495;control.current=c;const change=()=>invalidate(),start=()=>{tr.current=null;restoreOrbitBounds(control.current,orbitZoom.current);orbitZoom.current=null;gl.domElement.dataset.zoomState='ready';gl.domElement.dataset.modelReady='true';};c.addEventListener('change',change);c.addEventListener('start',start);return()=>{c.dispose();control.current=null;};},[camera,gl,invalidate]);
  useEffect(()=>{lookGoal.current=null;zoom.current=null;restoreOrbitBounds(control.current,orbitZoom.current);orbitZoom.current=null;gl.domElement.dataset.zoomState='ready';const bank=model.banks.find(b=>b.id===selection.bank)!,p=modelPosition(model,selection),f=bankFrame(model,bank);let position:T.Vector3,look:T.Vector3;
-  if(mode==='seat'){position=new T.Vector3(p[0],p[1]+1.15,p[2]);look=new T.Vector3(p[0]+f.forward[0]*90,1.6+roadSample(model,p[0]+f.forward[0]*90,p[2]+f.forward[1]*90).height,p[2]+f.forward[1]*90);if(preview){const direction=look.clone().sub(position);look.set(...seatedLookTarget(position,Math.atan2(direction.x,direction.z)+.18,Math.min(Math.atan2(direction.y,90),-.13)));}else if(size.width<size.height){look.set(...seatedLookTarget(position,f.yaw,Math.min(Math.atan2(look.y-position.y,90),-.16)));}}
+  if(mode==='seat'){position=new T.Vector3(p[0],p[1]+1.15,p[2]);look=new T.Vector3(...seatStudy(model,selection,'left').target);if(preview){const direction=look.clone().sub(position);look.set(...seatedLookTarget(position,Math.atan2(direction.x,direction.z)+.18,Math.min(Math.atan2(direction.y,90),-.13)));}}
   else if(mode==='stand'){const top=topInset??Math.min(size.height*.5,size.width<760?250:220),bottom=bottomInset??110,fraction=Math.max(.2,1-(top+bottom)/size.height)*.95,view=bankOverviewCamera(model,bank,size.width/size.height,fraction);position=new T.Vector3(...view.eye);look=new T.Vector3(...view.target);}
   else {const top=preview?0:(topInset??Math.min(size.height*.35,size.width<760?250:220)),bottom=preview?0:(bottomInset??110),fraction=preview?.84:Math.max(.2,1-(top+bottom)/size.height)*.95,overview=preview?circuitPreviewCamera(model,size.width/size.height):circuitOverviewCamera(model,size.width/size.height,fraction);position=new T.Vector3(...overview.eye);look=new T.Vector3(...overview.target);}
   if(scene.fog instanceof T.Fog){const d=position.distanceTo(look);scene.fog.near=mode==='circuit'?d+1000:1000;scene.fog.far=mode==='circuit'?d+3000:4500;}
@@ -196,9 +197,9 @@ function Rig({lighting,viewInsets,model,selection,mode,preview,interactivePrevie
  useEffect(()=>{
   if(mode!=='seat'){cameraControls.current=null;return;}
   const lens=camera as T.PerspectiveCamera,apply=(delta:number,absolute?:number)=>{finishArrival();requestZoom(absolute??(zoom.current?.target??lens.fov)+delta);};
-  cameraControls.current={zoomIn:()=>apply(-10),zoomOut:()=>apply(10),resetZoom:()=>apply(0,size.width<size.height?(preview?78:90):70)};
+  cameraControls.current={zoomIn:()=>apply(-10),zoomOut:()=>apply(10),resetZoom:()=>apply(0,size.width<size.height?(preview?78:90):70),lookAt:direction=>{finishArrival();const desired=new T.Vector3(...seatStudy(model,selection,direction).target);if(matchMedia('(prefers-reduced-motion: reduce)').matches){target.current.copy(desired);camera.lookAt(target.current);}else lookGoal.current=desired;invalidate();}};
   return()=>{cameraControls.current=null;};
- },[mode,camera,gl,invalidate,size.width,size.height,cameraControls,onZoomLimitsChange,finishArrival,requestZoom]);
+ },[mode,model,selection,camera,gl,invalidate,size.width,size.height,cameraControls,onZoomLimitsChange,finishArrival,requestZoom]);
  // In seated mode orbit around the eye position, never move the camera through the stands.
  useEffect(()=>{if(mode!=='seat'||preview)return;const c=control.current;if(c)c.enabled=false;
   return attachSeatedPointerControls(gl.domElement,camera as T.PerspectiveCamera,{
