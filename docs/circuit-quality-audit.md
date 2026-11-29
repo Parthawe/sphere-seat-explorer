@@ -61,3 +61,15 @@ Circuit outlines now share a dark beveled presentation base, visible road edges,
 Existing coverage remains 10 edition-specific seating studies, 2 Vegas entries using the explicit 2026 reference, and 35 outline-only entries. Vegas-level venue reconstruction for every circuit remains dependent on usable spatial assets. No new stand coordinates, official seat inventory, media rights, live stock, commercial feed or historical telemetry was added.
 
 Release: v126, source ff9e0eea5cefc5db90e092d629315f7b036727fd, pushed to GitHub main. Saved version appgprj_6b03a10b6c388191a92912a1c2dfe070~appgver_ab1f02ee3e70819185d21ca676de5f4d; deployment appgdep_6b0a02e89d7081918a75fa3dd5bb0f6f succeeded at 2026-11-27T22:23:41.380803+00:00. All 229 source tests and the final production build passed. The existing optional shader chunk-size warning remains. Native publication confirmed; direct custom-domain freshness was not independently checked. No new dependencies. Owned local preview stopped after verification.
+
+## 29 November geometry and material review
+
+`npx tsx scripts/audit-model-geometry.ts` writes `research/model-geometry-audit.json`. Across 10 detailed models and 138 banks, 15,219 sampled positions produced no horizontal intrusion into the nominal 14-metre-wide rendered road. Sampling covers three representative sections, every modeled row and first/middle/last positions; it does not certify all seats, real stand boundaries, vertical clearance or sightlines. Each bank records explicit footprint-ID matches and its existing location-evidence statement. A missing explicit ID is not proof that the region has no source; some models use fitted or subdivided envelopes without retaining that ID on the bank. No stand was moved on this evidence alone.
+
+Qatar’s current organizer event page, interactive event map and FIA circuit/pit-lane drawings were reviewed on 29 November. They support broad circuit and product context, not model row counts, chair coordinates or measured spectator sightlines:
+
+- https://www.lcsc.qa/formula12026
+- https://www.lcsc.qa/interactive-event-map
+- https://www.fia.com/system/files/decision-document/2026_qatar_grand_prix_-_competition_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_and_red_zone.pdf
+
+The concrete roughness texture could lower the forecourt’s effective roughness enough to produce a glossy finish. Concrete now has an effective roughness floor of 0.88. The asphalt treatment is retained. This is illustrative material calibration, not a claim about event weather or surveyed surface finishes.

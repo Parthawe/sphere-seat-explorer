@@ -1,6 +1,6 @@
 # Official affiliate application routes
 
-Checked 26 November 2026. These are signup/contact routes, not owner-issued revenue links, accepted contracts or negotiated deals. No application or external message was sent.
+Rechecked 29 November 2026. These are signup/contact routes, not owner-issued revenue links, accepted contracts or negotiated deals. No application or external message was sent.
 
 | Programme | Official route | Public information | Still needed |
 |---|---|---|---|
@@ -12,7 +12,7 @@ The Qatar organizer's current [reseller guidance](https://www.lcsc.qa/faq/formul
 
 ## Application pack
 
-Supply actual operator name/contact/country; f1tickets.online and a short explanation of the independent pre-purchase comparison experience; real audience figures if available, otherwise say pre-launch/unmeasured; reference screenshots and source/accuracy policy; the permission document and its applicable scope as needed; intended event and categories. Do not claim traffic, conversions, official affiliation or blanket seat accuracy.
+Use the supplied operator details: Parth, pawar.d.parth@gmail.com, India; f1tickets.online and a short explanation of the independent pre-purchase comparison experience; real audience figures if available, otherwise say pre-launch/unmeasured; reference screenshots and source/accuracy policy; the permission document and its applicable scope as needed; intended event and categories. Do not claim traffic, conversions, official affiliation or blanket seat accuracy.
 
 Ask for the exact agreement terms above, permitted attribution test method, whether noreferrer is compatible, reporting access/export, refund/chargeback treatment, tax/payment onboarding and permission for any supplied assets. Do not adopt a hosted replacement site or change DNS merely to join a programme.
 

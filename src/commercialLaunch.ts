@@ -7,8 +7,8 @@ export type CommercialLaunch = {
   pilot: { race: string; season: number; mappingReviewReference: string; measurementPlanReference: string; owner: string; stopSale: boolean };
 };
 export const commercialLaunch: CommercialLaunch = {
-  rights: { status:'owner-confirmed', evidenceReference:'', coversDomainAndBrand:false },
-  operator:null,
+  rights: { status:'owner-confirmed', evidenceReference:'owner-confirmation-2026-11-29', coversDomainAndBrand:false },
+  operator:{name:'Parth',publicEmail:'pawar.d.parth@gmail.com',country:'India'},
   policies:null,
   pilot:{race:'qatar',season:2026,mappingReviewReference:'docs/qatar-commercial-pilot.md',measurementPlanReference:'',owner:'',stopSale:false},
 };
