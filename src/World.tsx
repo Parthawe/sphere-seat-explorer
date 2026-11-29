@@ -1,3 +1,4 @@
+import {standLightBalance,presentationTarget,presentationOutput,subjectFogDensity} from './scenePresentation';
 import {raceLighting,type RaceLighting} from './raceLighting';
 import VenueEnvironment from './VenueEnvironment';
 import useSceneQuality from './useSceneQuality';
@@ -10,7 +11,7 @@ import { replaySample, type ReplayFrame, type ReplayDriver } from "./replayMath"
 import GeoBuildings from "./GeoBuildings";
 import { Atmosphere } from "./Atmosphere";
 import { nearestTrackFraction, type SphereDisplay } from "./rendering";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, useThree, useLoader } from "@react-three/fiber";
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -18,7 +19,6 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
-import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import {
   stands,
   getStand,
@@ -1374,8 +1374,8 @@ function Finish({
   atmosphere: boolean;
 }) {
   const { gl, scene, camera, size, viewport, invalidate } = useThree(),quality=useSceneQuality();
-  const composer = useMemo(() => {
-    const c = new EffectComposer(gl);
+  const {composer,fxaa} = useMemo(() => {
+    const target=presentationTarget(gl,quality.portable),c = new EffectComposer(gl,target);
     c.addPass(new RenderPass(scene, camera));
     if (!quality.portable && !preview) {
       const ao = new GTAOPass(
@@ -1401,16 +1401,16 @@ function Finish({
         1.3,
       ),
     );
-    c.addPass(new OutputPass());
-    return c;
+    const fxaa=presentationOutput(c,target.samples);
+    return {composer:c,fxaa};
   }, [gl, scene, camera, preview,quality.portable]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     composer.setPixelRatio(viewport.dpr);
-    composer.setSize(size.width, size.height);
+    composer.setSize(size.width, size.height);fxaa?.uniforms.resolution.value.set(1/composer.readBuffer.width,1/composer.readBuffer.height);
     gl.domElement.dataset.postWidth=String(composer.readBuffer.width);
     gl.domElement.dataset.postHeight=String(composer.readBuffer.height);
     invalidate();
-  }, [composer, size.width, size.height, viewport.dpr, gl, invalidate]);
+  }, [composer,fxaa, size.width, size.height, viewport.dpr, gl, invalidate]);
   useEffect(() => () => {composer.passes.forEach(pass=>pass.dispose());composer.dispose();}, [composer]);
   useFrame((_, delta) => {
     composer.render(delta);
@@ -1443,12 +1443,13 @@ export function World({
   ambientMotion?: boolean;
   replay?: ReplayFrame | null;
 }) {
-  const { invalidate } = useThree(),quality=useSceneQuality();
+  const { invalidate,gl,scene,camera } = useThree(),quality=useSceneQuality();
   const shadowLight=useRef<T.DirectionalLight>(null),shadowTarget=useMemo(()=>new T.Object3D(),[]);
   const wideShadow=mode==='overview'||mode==='circuit',shadowSpan=wideShadow?230:90;
-  const center=getStand(selection.stand).center;
-  shadowTarget.position.set(wideShadow?0:center[0],0,wideShadow?0:center[1]);shadowTarget.updateMatrixWorld();
-  useEffect(()=>{shadowLight.current?.shadow.camera.updateProjectionMatrix();invalidate();},[shadowSpan,invalidate]);
+  const selectedStand=getStand(selection.stand),center=selectedStand.center,balance=standLightBalance(lighting.period,wideShadow);
+  shadowTarget.position.set(wideShadow?0:center[0],0,wideShadow?0:center[2]);shadowTarget.updateMatrixWorld();
+  useEffect(()=>{shadowLight.current?.shadow.camera.updateProjectionMatrix();gl.domElement.dataset.shadowAnchor=shadowTarget.position.toArray().join(',');gl.domElement.dataset.lightBalance=lighting.period;invalidate();},[shadowSpan,center,shadowTarget,lighting.period,gl,invalidate]);
+  useFrame(()=>{if(scene.fog instanceof T.FogExp2){scene.fog.density=subjectFogDensity(lighting.period,wideShadow?'circuit':mode==='seat'?'seat':'stand',camera.position.distanceTo(shadowTarget.position));const value=String(scene.fog.density);if(gl.domElement.dataset.subjectFogDensity!==value)gl.domElement.dataset.subjectFogDensity=value;}});
   useEffect(() => {
     const refresh = () => invalidate();
     window.addEventListener("apexreplaychange", refresh);
@@ -1457,19 +1458,20 @@ export function World({
   }, [invalidate, replay]);
   return (
     <>
-      <color attach="background" args={["#080911"]} />
-      <VenueEnvironment light={lighting}/>
+      <color attach="background" args={[lighting.period==='day'?'#bfd7e7':'#080911']} />
+      <VenueEnvironment day={lighting.period!=='night'} light={lighting}/>
       <fogExp2
         attach="fog"
-        args={["#111421", mode === "circuit" ? 0.0003 : 0.0012]}
+        args={[lighting.period==='day'?'#bac7ce':'#111421',lighting.period==='day'?.0003:mode==='circuit'?.0003:.0012]}
       />
-      <ambientLight intensity={0.06} />
-      <hemisphereLight args={["#bac8e7", "#17131b", 0.18]} />
+      <ambientLight intensity={balance.ambient} />
+      <hemisphereLight args={lighting.period==='day'?['#deedff','#4b5142',balance.hemisphere]:['#bac8e7','#17131b',balance.hemisphere]} />
+      <directionalLight target={shadowTarget} position={[center[0]+Math.sin(selectedStand.rotation)*45,28,center[2]+Math.cos(selectedStand.rotation)*45]} intensity={wideShadow?.18:.32} color="#f0eee6"/>
       <primitive object={shadowTarget}/>
       <directionalLight ref={shadowLight} target={shadowTarget}
-        position={[shadowTarget.position.x-60,160,shadowTarget.position.z-120]}
-        intensity={1.4}
-        color="#e1e7f6"
+        position={lighting.period!=='night'?[shadowTarget.position.x+lighting.sun[0]*320,Math.max(10,lighting.sun[1]*320),shadowTarget.position.z+lighting.sun[2]*320]:[shadowTarget.position.x-60,160,shadowTarget.position.z-120]}
+        intensity={balance.key}
+        color={lighting.period==='day'?'#fff4de':lighting.period==='dusk'?'#ffd2a1':'#e1e7f6'}
         castShadow
         shadow-mapSize={[quality.shadowSize, quality.shadowSize]}
         shadow-camera-left={-shadowSpan}

@@ -20,3 +20,9 @@ export function advanceTraffic(field:TrafficField,delta:number,lapSeconds:number
  });
  field.positions=old.map((u,i)=>wrap(u+travel[i]));field.travel=travel;
 }
+
+/** Small illustrative line differences, bounded by the rendered road and car width. */
+export function trafficLineOffset(index:number,u:number,turn:number,scale=1,roadHalfWidth=7){
+ const margin=Math.max(0,roadHalfWidth-1.25*scale-.005),line=(Math.sin(index*2.4)*.8+Math.sin(u*Math.PI*4+index*.7)*.22+Math.tanh(turn*14)*.65)*scale;
+ return Math.max(-margin,Math.min(margin,line));
+}
