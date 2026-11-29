@@ -1,4 +1,4 @@
-import {reportCameraMotion,advanceOrbit,applyOrbitRadius,bindOrbitWheel,advanceLens,type LensMotion} from './cameraMotion';
+import {orbitZoomRequest,restoreOrbitBounds,type OrbitMotion,reportCameraMotion,advanceOrbit,applyOrbitRadius,bindOrbitWheel,advanceLens,type LensMotion} from './cameraMotion';
 import useSceneQuality from './useSceneQuality';
 import type {RaceLighting} from './raceLighting';
 import {attachSeatedPointerControls} from './seatedPointerControls';
@@ -67,9 +67,9 @@ function Rig({ selection, mode, reset, preview, onReady, previewLook, replay }: 
   const target = useRef(
     mode === "seat" ? new T.Vector3(...seatTarget(selection)) : new T.Vector3(),
   );
-  const lookGoal=useRef<T.Vector3|null>(null),zoomGoal=useRef<LensMotion|null>(null),orbitZoom=useRef<LensMotion|null>(null),zoomOffset=useRef(new T.Vector3());
+  const lookGoal=useRef<T.Vector3|null>(null),zoomGoal=useRef<LensMotion|null>(null),orbitZoom=useRef<OrbitMotion|null>(null),zoomOffset=useRef(new T.Vector3());
   useDoubleTapFocus(!preview&&mode!=='seat',30,(eye,look)=>{
-    lookGoal.current=null;orbitZoom.current=null;gl.domElement.dataset.zoomState='ready';const lens=camera as T.PerspectiveCamera;
+    lookGoal.current=null;restoreOrbitBounds(controls.current,orbitZoom.current);orbitZoom.current=null;gl.domElement.dataset.zoomState='ready';const lens=camera as T.PerspectiveCamera;
     if(matchMedia('(prefers-reduced-motion: reduce)').matches){camera.position.copy(eye);target.current.copy(look);controls.current?.target.copy(look);camera.lookAt(look);transition.current=null;}
     else transition.current={position:eye,target:look,startPosition:camera.position.clone(),startTarget:controls.current?.target.clone()??target.current.clone(),started:performance.now(),duration:.65,fromFov:lens.fov,toFov:lens.fov,toFar:lens.far};
     gl.domElement.dataset.cameraState=matchMedia('(prefers-reduced-motion: reduce)').matches?'ready':'moving';
@@ -89,7 +89,7 @@ function Rig({ selection, mode, reset, preview, onReady, previewLook, replay }: 
     c.enablePan = false;
     c.addEventListener("change", () => invalidate());
     c.addEventListener("start", () => {
-      transition.current = null;orbitZoom.current=null;gl.domElement.dataset.zoomState="ready";
+      transition.current = null;restoreOrbitBounds(controls.current,orbitZoom.current);orbitZoom.current=null;gl.domElement.dataset.zoomState="ready";
       gl.domElement.dataset.cameraState = "ready";
     });
     return () => {
@@ -98,7 +98,7 @@ function Rig({ selection, mode, reset, preview, onReady, previewLook, replay }: 
     };
   }, [camera, gl, invalidate]);
   useEffect(() => {
-    lookGoal.current=null;zoomGoal.current=null;orbitZoom.current=null;gl.domElement.dataset.zoomState='ready';
+    lookGoal.current=null;zoomGoal.current=null;restoreOrbitBounds(controls.current,orbitZoom.current);orbitZoom.current=null;gl.domElement.dataset.zoomState='ready';
     const fromFov=(camera as T.PerspectiveCamera).fov,fromFar=(camera as T.PerspectiveCamera).far;
     const stand = getStand(selection.stand);
     let p: T.Vector3, t: T.Vector3, far = 1800;
@@ -228,9 +228,9 @@ function Rig({ selection, mode, reset, preview, onReady, previewLook, replay }: 
   },[camera,gl,invalidate]);
   const requestOrbitZoom=useCallback((factor:number)=>{
     const c=controls.current;if(!c)return;transition.current=null;gl.domElement.dataset.cameraState='ready';
-    const radius=T.MathUtils.clamp((orbitZoom.current?.target??camera.position.distanceTo(c.target))*factor,c.minDistance,c.maxDistance);
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches){applyOrbitRadius(camera as T.PerspectiveCamera,c.target,radius,zoomOffset.current);orbitZoom.current=null;c.update();gl.domElement.dataset.zoomState='ready';}
-    else{if(orbitZoom.current)orbitZoom.current.target=radius;else orbitZoom.current={target:radius,at:performance.now()};gl.domElement.dataset.zoomState='moving';}invalidate();
+    const motion=orbitZoomRequest(c,camera.position.distanceTo(c.target),orbitZoom.current,factor,performance.now()),radius=motion.target;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){applyOrbitRadius(camera as T.PerspectiveCamera,c.target,radius,zoomOffset.current);restoreOrbitBounds(c,motion);restoreOrbitBounds(controls.current,orbitZoom.current);orbitZoom.current=null;c.update();gl.domElement.dataset.zoomState='ready';}
+    else{orbitZoom.current=motion;gl.domElement.dataset.zoomState='moving';}invalidate();
   },[camera,gl,invalidate]);
   useEffect(()=>{if(mode==='seat'||preview)return;return bindOrbitWheel(gl.domElement,requestOrbitZoom);},[mode,preview,gl,requestOrbitZoom]);
   const finishArrival=useCallback(()=>{const flight=transition.current;if(flight){zoomGoal.current=null;(camera as T.PerspectiveCamera).far=flight.toFar;settleCamera(camera as T.PerspectiveCamera,target.current,flight.position,flight.target,flight.toFov);controls.current?.target.copy(flight.target);gl.domElement.dataset.seatFov=String(flight.toFov);invalidate();}transition.current=null;lookGoal.current=null;gl.domElement.dataset.cameraState="ready";},[camera,gl,invalidate]);
@@ -259,7 +259,7 @@ function Rig({ selection, mode, reset, preview, onReady, previewLook, replay }: 
   useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     const reduce = () => {
-      if(preference.matches&&orbitZoom.current){applyOrbitRadius(camera as T.PerspectiveCamera,target.current,orbitZoom.current.target,zoomOffset.current);orbitZoom.current=null;gl.domElement.dataset.zoomState='ready';invalidate();}
+      if(preference.matches&&orbitZoom.current){applyOrbitRadius(camera as T.PerspectiveCamera,target.current,orbitZoom.current.target,zoomOffset.current);restoreOrbitBounds(controls.current,orbitZoom.current);orbitZoom.current=null;gl.domElement.dataset.zoomState='ready';invalidate();}
       if(preference.matches&&zoomGoal.current){(camera as T.PerspectiveCamera).fov=zoomGoal.current.target;(camera as T.PerspectiveCamera).updateProjectionMatrix();zoomGoal.current=null;gl.domElement.dataset.seatFov=String((camera as T.PerspectiveCamera).fov);gl.domElement.dataset.zoomState='ready';invalidate();}
       const tr = transition.current;
       if(controls.current)controls.current.enableDamping=!preference.matches;
@@ -282,7 +282,7 @@ function Rig({ selection, mode, reset, preview, onReady, previewLook, replay }: 
     const tr = transition.current;
     if(!tr){
       if(zoomGoal.current){const lens=camera as T.PerspectiveCamera;if(!advanceLens(lens,zoomGoal.current,performance.now())){zoomGoal.current=null;gl.domElement.dataset.zoomState='ready';}invalidate();}
-      if(orbitZoom.current){if(!advanceOrbit(camera as T.PerspectiveCamera,target.current,orbitZoom.current,performance.now(),zoomOffset.current)){orbitZoom.current=null;gl.domElement.dataset.zoomState='ready';}invalidate();}
+      if(orbitZoom.current){if(!advanceOrbit(camera as T.PerspectiveCamera,target.current,orbitZoom.current,performance.now(),zoomOffset.current)){restoreOrbitBounds(controls.current,orbitZoom.current);orbitZoom.current=null;gl.domElement.dataset.zoomState='ready';}invalidate();}
       if(mode!=="seat"&&!preview)controls.current?.update();
 
       if(lookGoal.current){target.current.lerp(lookGoal.current,1-Math.exp(-Math.min(delta,.05)*18));if(target.current.distanceTo(lookGoal.current)<.01){target.current.copy(lookGoal.current);lookGoal.current=null;}camera.lookAt(target.current);invalidate();}

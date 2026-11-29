@@ -1,5 +1,14 @@
 import type {PerspectiveCamera,Vector3} from 'three';
 export type LensMotion={target:number;at:number};
+export type OrbitMotion=LensMotion&{bounds:{min:number;max:number}};
+type DistanceControls={minDistance:number;maxDistance:number};
+export function orbitZoomRequest(control:DistanceControls,radius:number,previous:OrbitMotion|null,factor:number,now:number):OrbitMotion{
+ const bounds=previous?.bounds??{min:control.minDistance,max:control.maxDistance};
+ const target=Math.max(bounds.min,Math.min(bounds.max,(previous?.target??radius)*factor));
+ control.minDistance=Math.min(bounds.min,radius);control.maxDistance=Math.max(bounds.max,radius);
+ return {target,at:previous?.at??now,bounds};
+}
+export function restoreOrbitBounds(control:DistanceControls|null|undefined,motion:OrbitMotion|null){if(control&&motion){control.minDistance=motion.bounds.min;control.maxDistance=motion.bounds.max;}}
 /** An owned clock prevents an idle demand-render loop from skipping the first zoom frames. */
 export function advanceLens(camera:PerspectiveCamera,motion:LensMotion,now:number):boolean{
  const dt=Math.max(0,Math.min(.05,(now-motion.at)/1000));motion.at=now;

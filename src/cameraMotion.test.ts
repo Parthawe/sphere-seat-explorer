@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {PerspectiveCamera,Vector3} from 'three';
-import {advanceLens,advanceOrbit,applyCameraProjection,cameraViewOffset,orbitWheelFactor} from './cameraMotion';
+import {orbitZoomRequest,restoreOrbitBounds,advanceLens,advanceOrbit,applyCameraProjection,cameraViewOffset,orbitWheelFactor} from './cameraMotion';
 import {flightEase} from './cameraFlight';
 test('lens zoom has its own clock, converges smoothly and keeps the seat eye fixed',()=>{
  const camera=new PerspectiveCamera(90);camera.position.set(100,8,20);camera.lookAt(120,3,40);const eye=camera.position.clone(),direction=camera.getWorldDirection(new Vector3()),motion={target:60,at:60000};
@@ -24,4 +24,14 @@ test('framing crop and field of view blend continuously and settle at the symmet
  const c=new PerspectiveCamera(45,1);applyCameraProjection(c,45,-.08,390,844);const first=c.projectionMatrix.clone(),eye=c.position.clone();
  for(const t of [0,.1,.25,.5,.75,1]){const e=flightEase(t);applyCameraProjection(c,45+45*e,-.08*(1-e),390,844);assert(Math.abs(cameraViewOffset(c)-(-.08*(1-e)))<1e-8);if(!t)assert.deepEqual(c.projectionMatrix,first);}
  assert.equal(cameraViewOffset(c),0);assert(Math.abs(c.projectionMatrix.elements[9])<1e-12);assert.equal(c.aspect,390/844);assert.deepEqual(c.position,eye);
+});
+
+test('interrupted fly-in zoom preserves intended bounds while allowing intermediate radii',()=>{
+ const controls={minDistance:6,maxDistance:650},camera=new PerspectiveCamera(),look=new Vector3(),scratch=new Vector3();camera.position.set(0,0,2400);
+ let motion=orbitZoomRequest(controls,2400,null,.9,0);assert.equal(motion.target,650);assert.equal(controls.maxDistance,2400);
+ advanceOrbit(camera,look,motion,16,scratch);const intermediate=camera.position.length();assert(intermediate>650&&intermediate<2400);
+ motion=orbitZoomRequest(controls,intermediate,motion,1.12,16);assert.equal(motion.target,650);assert.equal(motion.bounds.max,650);
+ for(let time=32;time<1400;time+=16)advanceOrbit(camera,look,motion,time,scratch);
+ restoreOrbitBounds(controls,motion);assert.deepEqual(controls,{minDistance:6,maxDistance:650});assert.equal(camera.position.length(),650);
+ const within=orbitZoomRequest(controls,400,null,.9,2000);assert.deepEqual(controls,{minDistance:6,maxDistance:650});assert.equal(within.target,360);
 });
