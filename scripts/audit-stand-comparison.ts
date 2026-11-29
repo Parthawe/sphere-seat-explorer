@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';import {chromium} from 'playwright';
 import {circuitModels,bankFrame} from '../src/circuitSeating';
 const base=process.argv[2]??'http://127.0.0.1:5190',browser=await chromium.launch({args:process.platform==='darwin'?['--use-angle=metal']:[]});
 try{for(const model of Object.values(circuitModels))for(const [width,height] of [[390,844],[844,390]]){
- const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'}),errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
+ const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'}),errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));page.on('console',message=>{if(message.type()==='error'&&/shader|WebGLProgram|THREE\.|GL_INVALID/i.test(message.text()))errors.push(message.text());});
  await page.addInitScript(()=>localStorage.setItem('usage-consent-v1','deny'));const first=model.banks[0],last=model.banks.at(-1)!;
  await page.goto(`${base}/?season=${model.season}&race=${model.id}&bank=${first.id}&screen=circuit&camera=seat&immersive=1`);
  const canvas=page.locator('canvas').first(),ready=async()=>{await page.locator('canvas[data-model-ready=true][data-geometry-ready=true]').waitFor({timeout:90000});await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));};await ready();const retained=await canvas.elementHandle();
