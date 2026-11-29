@@ -48,3 +48,9 @@ test('window blur and backgrounding release captured fingers and allow a fresh d
  surface.ownerDocument.hidden=true;surface.ownerDocument.dispatchEvent(new Event('visibilitychange'));assert.equal(surface.captures.size,0);surface.point('pointermove',3,180,200);assert.equal(looked,1);
  detach();surface.ownerDocument.hidden=false;surface.ownerDocument.dispatchEvent(new Event('visibilitychange'));surface.point('pointerdown',4,100,200);assert.equal(surface.captures.size,0);
 });
+test('animated pinch and wheel accumulate against the requested lens without moving the eye',()=>{
+ const surface=new Surface(),camera=new PerspectiveCamera(78);camera.position.set(100,12,40);const eye=camera.position.clone();let goal=78,requests=0;
+ const detach=attachSeatedPointerControls(surface as unknown as HTMLElement,camera,{onStart:()=>{},onLook:()=>{},requestZoom:value=>{goal=value;requests++;},readZoom:()=>goal,invalidate:()=>{}});
+ for(let i=0;i<3;i++)surface.dispatchEvent(Object.assign(new Event('wheel',{cancelable:true}),{deltaY:-100,deltaMode:0}));assert.equal(goal,69);assert.equal(camera.fov,78);
+ surface.point('pointerdown',1,100,200);surface.point('pointerdown',2,200,200);surface.point('pointermove',2,250,200);assert(goal<69);assert.equal(camera.fov,78);assert.equal(requests,4);assert.deepEqual(camera.position,eye);detach();
+});

@@ -9,7 +9,7 @@ try{for(const [race,season,seatName,zoomName,state,ready] of [['bahrain',2027,'S
   await page.getByRole('button',{name:seatName,exact:true}).click();await wait('moving');
   if(input==='wheel')await canvas.dispatchEvent('wheel',{deltaY:-100,deltaMode:0,bubbles:true,cancelable:true});else await page.getByRole('button',{name:zoomName,exact:true}).click();
   await wait(ready);const expected=target-(input==='wheel'?(race==='las-vegas'?3.5:3):(race==='las-vegas'?6:10));
-  assert(Math.abs(Number(await canvas.getAttribute('data-seat-fov'))-expected)<.001,`${race} ${input} applies to destination lens`);
+  await page.waitForFunction(expected=>Math.abs(Number(document.querySelector('canvas')?.dataset.seatFov)-expected)<.001,expected,{timeout:3000});
   const stable=await canvas.evaluate((el,expected)=>new Promise(resolve=>{const started=performance.now();let okay=true;function frame(){okay&&=Math.abs(Number(el.dataset.seatFov)-expected)<.001;if(performance.now()-started<1500)requestAnimationFrame(frame);else resolve(okay);}frame();}),expected);assert(stable,'Arrival never overwrites the requested zoom');
   if(input==='wheel'){await page.getByRole('button',{name:'Full circuit',exact:true}).click();await wait(ready);}
  }

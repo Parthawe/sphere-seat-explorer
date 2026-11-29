@@ -1,3 +1,4 @@
+import {orbitZoomRequest,restoreOrbitBounds,type OrbitMotion,reportCameraMotion,advanceOrbit,applyOrbitRadius,bindOrbitWheel,advanceLens,type LensMotion} from './cameraMotion';
 import useSceneQuality from './useSceneQuality';
 import type {RaceLighting} from './raceLighting';
 import {attachSeatedPointerControls} from './seatedPointerControls';
@@ -61,15 +62,16 @@ function Rig({ selection, mode, reset, preview, onReady, previewLook, replay }: 
     duration: number;
     fromFov:number;
     toFov:number;
+    toFar:number;
   } | null>(null);
   const target = useRef(
     mode === "seat" ? new T.Vector3(...seatTarget(selection)) : new T.Vector3(),
   );
-  const lookGoal=useRef<T.Vector3|null>(null);
+  const lookGoal=useRef<T.Vector3|null>(null),zoomGoal=useRef<LensMotion|null>(null),orbitZoom=useRef<OrbitMotion|null>(null),zoomOffset=useRef(new T.Vector3());
   useDoubleTapFocus(!preview&&mode!=='seat',30,(eye,look)=>{
-    lookGoal.current=null;const lens=camera as T.PerspectiveCamera;
+    lookGoal.current=null;restoreOrbitBounds(controls.current,orbitZoom.current);orbitZoom.current=null;gl.domElement.dataset.zoomState='ready';const lens=camera as T.PerspectiveCamera;
     if(matchMedia('(prefers-reduced-motion: reduce)').matches){camera.position.copy(eye);target.current.copy(look);controls.current?.target.copy(look);camera.lookAt(look);transition.current=null;}
-    else transition.current={position:eye,target:look,startPosition:camera.position.clone(),startTarget:controls.current?.target.clone()??target.current.clone(),started:performance.now(),duration:.65,fromFov:lens.fov,toFov:lens.fov};
+    else transition.current={position:eye,target:look,startPosition:camera.position.clone(),startTarget:controls.current?.target.clone()??target.current.clone(),started:performance.now(),duration:.65,fromFov:lens.fov,toFov:lens.fov,toFar:lens.far};
     gl.domElement.dataset.cameraState=matchMedia('(prefers-reduced-motion: reduce)').matches?'ready':'moving';
     invalidate();
   });
@@ -87,7 +89,7 @@ function Rig({ selection, mode, reset, preview, onReady, previewLook, replay }: 
     c.enablePan = false;
     c.addEventListener("change", () => invalidate());
     c.addEventListener("start", () => {
-      transition.current = null;
+      transition.current = null;restoreOrbitBounds(controls.current,orbitZoom.current);orbitZoom.current=null;gl.domElement.dataset.zoomState="ready";
       gl.domElement.dataset.cameraState = "ready";
     });
     return () => {
@@ -96,8 +98,8 @@ function Rig({ selection, mode, reset, preview, onReady, previewLook, replay }: 
     };
   }, [camera, gl, invalidate]);
   useEffect(() => {
-    lookGoal.current=null;
-    const fromFov=(camera as T.PerspectiveCamera).fov;
+    lookGoal.current=null;zoomGoal.current=null;restoreOrbitBounds(controls.current,orbitZoom.current);orbitZoom.current=null;gl.domElement.dataset.zoomState='ready';
+    const fromFov=(camera as T.PerspectiveCamera).fov,fromFar=(camera as T.PerspectiveCamera).far;
     const stand = getStand(selection.stand);
     let p: T.Vector3, t: T.Vector3, far = 1800;
     if (mode === "seat" || preview) {
@@ -121,7 +123,7 @@ function Rig({ selection, mode, reset, preview, onReady, previewLook, replay }: 
       const pose = vegasCircuitCamera((camera as T.PerspectiveCamera).aspect);
       p = pose.eye;
       t = pose.target;
-      far = pose.far;
+      far = Math.max(pose.far,p.distanceTo(t)*1.4+1800);
     } else {
       const narrow = (camera as T.PerspectiveCamera).aspect < 1;
       p = narrow
@@ -134,6 +136,7 @@ function Rig({ selection, mode, reset, preview, onReady, previewLook, replay }: 
     if (c) {
       c.enabled = mode !== "seat" && !preview;
       c.minDistance = mode === "stand" ? 6 : 30;
+      c.maxDistance=mode==='circuit'?Math.max(2000,p.distanceTo(t)*1.4):650;
     }
     const reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
@@ -160,9 +163,10 @@ function Rig({ selection, mode, reset, preview, onReady, previewLook, replay }: 
         duration: flightDuration(camera.position.distanceTo(p)),
         fromFov,
         toFov:fromFov,
+        toFar:far,
       };
     const aspect = (camera as T.PerspectiveCamera).aspect;
-    (camera as T.PerspectiveCamera).far = far;
+    (camera as T.PerspectiveCamera).far = transition.current?Math.max(fromFar,far):far;
     gl.domElement.dataset.cameraFar = String((camera as T.PerspectiveCamera).far);
     (camera as T.PerspectiveCamera).fov =
       mode === "seat" || preview
@@ -216,15 +220,28 @@ function Rig({ selection, mode, reset, preview, onReady, previewLook, replay }: 
     camera,
     invalidate,
   ]);
-  const finishArrival=useCallback(()=>{const flight=transition.current;if(flight){settleCamera(camera as T.PerspectiveCamera,target.current,flight.position,flight.target,flight.toFov);controls.current?.target.copy(flight.target);gl.domElement.dataset.seatFov=String(flight.toFov);invalidate();}transition.current=null;lookGoal.current=null;gl.domElement.dataset.cameraState="ready";},[camera,gl,invalidate]);
+  const requestZoom=useCallback((value:number)=>{
+    const lens=camera as T.PerspectiveCamera,target=T.MathUtils.clamp(value,35,110);
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){zoomGoal.current=null;lens.fov=target;lens.updateProjectionMatrix();gl.domElement.dataset.seatFov=String(target);gl.domElement.dataset.zoomState='ready';}
+    else{if(zoomGoal.current)zoomGoal.current.target=target;else zoomGoal.current={target,at:performance.now()};gl.domElement.dataset.zoomState='moving';}
+    invalidate();
+  },[camera,gl,invalidate]);
+  const requestOrbitZoom=useCallback((factor:number)=>{
+    const c=controls.current;if(!c)return;transition.current=null;gl.domElement.dataset.cameraState='ready';
+    const motion=orbitZoomRequest(c,camera.position.distanceTo(c.target),orbitZoom.current,factor,performance.now()),radius=motion.target;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){applyOrbitRadius(camera as T.PerspectiveCamera,c.target,radius,zoomOffset.current);restoreOrbitBounds(c,motion);restoreOrbitBounds(controls.current,orbitZoom.current);orbitZoom.current=null;c.update();gl.domElement.dataset.zoomState='ready';}
+    else{orbitZoom.current=motion;gl.domElement.dataset.zoomState='moving';}invalidate();
+  },[camera,gl,invalidate]);
+  useEffect(()=>{if(mode==='seat'||preview)return;return bindOrbitWheel(gl.domElement,requestOrbitZoom);},[mode,preview,gl,requestOrbitZoom]);
+  const finishArrival=useCallback(()=>{const flight=transition.current;if(flight){zoomGoal.current=null;(camera as T.PerspectiveCamera).far=flight.toFar;settleCamera(camera as T.PerspectiveCamera,target.current,flight.position,flight.target,flight.toFov);controls.current?.target.copy(flight.target);gl.domElement.dataset.seatFov=String(flight.toFov);invalidate();}transition.current=null;lookGoal.current=null;gl.domElement.dataset.cameraState="ready";},[camera,gl,invalidate]);
   useEffect(() => {
     if (mode !== "seat" || preview) return;
     return attachSeatedPointerControls(gl.domElement,camera as T.PerspectiveCamera,{
       onStart:finishArrival,
       onLook:(yaw,pitch)=>{const desired=new T.Vector3(...seatedLookTarget(camera.position,yaw,pitch));if(matchMedia('(prefers-reduced-motion: reduce)').matches){target.current.copy(desired);camera.lookAt(target.current);}else lookGoal.current=desired;},
-      onZoom:fov=>{gl.domElement.dataset.seatFov=String(fov);},invalidate,pitchLimits:[-.8,.9],maxFov:110,wheelScale:.035,
+      requestZoom,readZoom:()=>zoomGoal.current?.target??(camera as T.PerspectiveCamera).fov,invalidate,pitchLimits:[-.8,.9],maxFov:110,wheelScale:.035,
     });
-  }, [mode,preview,gl,camera,invalidate,finishArrival]);
+  }, [mode,preview,gl,camera,invalidate,finishArrival,requestZoom]);
   useEffect(() => {
     const el = gl.domElement;
     const zoom = (event: Event) => {
@@ -232,37 +249,23 @@ function Rig({ selection, mode, reset, preview, onReady, previewLook, replay }: 
       if (mode === "seat" || preview) {
         finishArrival();
         const c = camera as T.PerspectiveCamera;
-        c.fov = T.MathUtils.clamp(c.fov + direction * 6, 35, 110);
-        c.updateProjectionMatrix();
-        gl.domElement.dataset.seatFov=String(c.fov);
-      } else {
-        const c = controls.current;
-        if (c) {
-          const offset = camera.position.clone().sub(c.target);
-          offset.setLength(
-            T.MathUtils.clamp(
-              offset.length() * (direction > 0 ? 1.12 : 0.88),
-              mode === "stand" ? 6 : 30,
-              650,
-            ),
-          );
-          camera.position.copy(c.target).add(offset);
-          c.update();
-        }
-      }
+        requestZoom((zoomGoal.current?.target??c.fov)+direction*6);
+      } else requestOrbitZoom(direction>0?1.12:.88);
       invalidate();
     };
     el.addEventListener("viewpointzoom", zoom);
     return () => el.removeEventListener("viewpointzoom", zoom);
-  }, [camera, gl, invalidate, mode, preview,finishArrival]);
+  }, [camera, gl, invalidate, mode, preview,finishArrival,requestZoom,requestOrbitZoom]);
   useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     const reduce = () => {
+      if(preference.matches&&orbitZoom.current){applyOrbitRadius(camera as T.PerspectiveCamera,target.current,orbitZoom.current.target,zoomOffset.current);restoreOrbitBounds(controls.current,orbitZoom.current);orbitZoom.current=null;gl.domElement.dataset.zoomState='ready';invalidate();}
+      if(preference.matches&&zoomGoal.current){(camera as T.PerspectiveCamera).fov=zoomGoal.current.target;(camera as T.PerspectiveCamera).updateProjectionMatrix();zoomGoal.current=null;gl.domElement.dataset.seatFov=String((camera as T.PerspectiveCamera).fov);gl.domElement.dataset.zoomState='ready';invalidate();}
       const tr = transition.current;
       if(controls.current)controls.current.enableDamping=!preference.matches;
       if(preference.matches&&lookGoal.current){target.current.copy(lookGoal.current);camera.lookAt(target.current);lookGoal.current=null;invalidate();}
       if (!preference.matches || !tr) return;
-      (camera as T.PerspectiveCamera).fov=tr.toFov;(camera as T.PerspectiveCamera).updateProjectionMatrix();
+      (camera as T.PerspectiveCamera).far=tr.toFar;(camera as T.PerspectiveCamera).fov=tr.toFov;(camera as T.PerspectiveCamera).updateProjectionMatrix();
       camera.position.copy(tr.position);
       target.current.copy(tr.target);
       camera.lookAt(target.current);
@@ -274,12 +277,16 @@ function Rig({ selection, mode, reset, preview, onReady, previewLook, replay }: 
     preference.addEventListener('change', reduce);
     return () => preference.removeEventListener('change', reduce);
   }, [camera, gl, invalidate]);
+  function report(){reportCameraMotion(camera as T.PerspectiveCamera,target.current,gl.domElement.dataset);}
   useFrame((_, delta) => {
     const tr = transition.current;
     if(!tr){
+      if(zoomGoal.current){const lens=camera as T.PerspectiveCamera;if(!advanceLens(lens,zoomGoal.current,performance.now())){zoomGoal.current=null;gl.domElement.dataset.zoomState='ready';}invalidate();}
+      if(orbitZoom.current){if(!advanceOrbit(camera as T.PerspectiveCamera,target.current,orbitZoom.current,performance.now(),zoomOffset.current)){restoreOrbitBounds(controls.current,orbitZoom.current);orbitZoom.current=null;gl.domElement.dataset.zoomState='ready';}invalidate();}
       if(mode!=="seat"&&!preview)controls.current?.update();
+
       if(lookGoal.current){target.current.lerp(lookGoal.current,1-Math.exp(-Math.min(delta,.05)*18));if(target.current.distanceTo(lookGoal.current)<.01){target.current.copy(lookGoal.current);lookGoal.current=null;}camera.lookAt(target.current);invalidate();}
-      return;
+      report();return;
     }
     const progress=flightProgress(tr.started,performance.now(),tr.duration),eased=sampleFlight(tr.startPosition,tr.position,tr.startTarget,tr.target,progress,camera.position,target.current);
     const lens=camera as T.PerspectiveCamera;lens.fov=T.MathUtils.lerp(tr.fromFov,tr.toFov,eased);lens.updateProjectionMatrix();
@@ -288,11 +295,11 @@ function Rig({ selection, mode, reset, preview, onReady, previewLook, replay }: 
     if (progress === 1) {
       camera.position.copy(tr.position);
       target.current.copy(tr.target);
-      camera.lookAt(target.current);
+      camera.lookAt(target.current);lens.far=tr.toFar;lens.updateProjectionMatrix();
       transition.current = null;
       gl.domElement.dataset.cameraState = "ready";
     }
-    invalidate();
+    report();invalidate();
   });
   return null;
 }
