@@ -399,11 +399,11 @@ export default function App({
       const state = readUrl(window.location.search);
       setSelection(state.current);
       setMode(state.mode);
-      setSaved(state.saved);
+      setSaved(state.hasComparison?state.saved:readVegasViews(season).positions);
     };
     window.addEventListener("popstate", pop);
     return () => window.removeEventListener("popstate", pop);
-  }, []);
+  }, [season]);
   useEffect(()=>{setSavedStored(writeVegasViews(season,saved));},[saved,season]);
   useEffect(()=>{if(savedOpen||dialog)window.dispatchEvent(new Event('apexreplaypause'));},[savedOpen,dialog]);
   useEffect(() => {
@@ -494,7 +494,7 @@ export default function App({
       <main className="workspace">
         <section
           className={
-            "scene-area mode-" + mode + (saved.length ? " has-saved" : "") + (historyOpen ? " history-open" : "")
+            "scene-area mode-" + mode + (historyOpen ? " history-open" : "")
           }
           aria-label="Interactive seat view"
           ref={sceneRef}
@@ -764,64 +764,6 @@ export default function App({
             <span>{historyOpen ? "2024 archive · projected onto estimated track" : "Illustrative racing · not live timing"}</span>
           </div>
           {historyOpen && <HistoricalReplay standId={selection.stand} onChange={setReplay} onReferences={()=>setReferencesOpen(true)} onClose={() => {setHistoryOpen(false);setReplay(null);}} />}
-          {saved.length > 0 && (
-            <div className="compare-dock" aria-label="Saved view shortlist">
-              <div className="dock-items">
-                {saved.map((item) => (
-                  <div className="dock-item" key={key(item)}>
-                    <button
-                      className="dock-preview"
-                      aria-label={
-                        "Preview position " +
-                        item.stand +
-                        " row " +
-                        item.row +
-                        " " +
-                        selectionLabel(item).toLowerCase()
-                      }
-                      onClick={() => {
-                        navigate(item, "seat");
-                        setFlat(false);
-                        setPanelOpen(false);
-                      }}
-                    >
-                      <strong>Position {item.stand}</strong>
-                      <span>
-                        R{item.row} · {selectionLabel(item)}
-                      </span>
-                    </button>
-                    <button
-                      className="dock-remove"
-                      aria-label={
-                        "Remove saved position " +
-                        item.stand +
-                        " row " +
-                        item.row +
-                        " " +
-                        selectionLabel(item).toLowerCase()
-                      }
-                      onClick={() =>
-                        navigate(
-                          selection,
-                          mode,
-                          saved.filter((x) => key(x) !== key(item)),
-                          true,
-                        )
-                      }
-                    >
-                      <Icon name="close" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-              <button
-                className="dock-compare"
-                onClick={() => setDialog("compare")}
-              >
-                Compare {saved.length}
-              </button>
-            </div>
-          )}
           <div className="model-caption">
             <span className="live-mark" />
             {flat || unavailable

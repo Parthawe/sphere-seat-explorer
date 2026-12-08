@@ -32,3 +32,5 @@
 .vegas-official-guide {display:flex;align-items:center;min-height:44px;font-size:14px;text-decoration:underline;text-underline-offset:3px;}
 .vegas-saved-dialog>.vegas-official-guide {margin-top:12px;color:#cad1dc;}
 .ticket-info small {font-size:12px;line-height:1.5;}
+
+.scene-area .track-demo>button,.scene-area .scene-controls>summary {min-height:44px;box-sizing:border-box;}
