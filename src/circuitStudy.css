@@ -105,3 +105,5 @@
  .study-play-overlay span {display:none;}
  .study-stage-label {max-width:calc(100% - 78px);}
 }
+
+.study-stage .study-play-overlay {min-width:44px;min-height:44px;box-sizing:border-box;}
