@@ -140,6 +140,7 @@ export default function RaceHub() {
         }
       >
         <Explorer
+          key={route.season}
           season={route.season}
           onBack={() =>
             go({ season: route.season, seats: false, race: "las-vegas" })

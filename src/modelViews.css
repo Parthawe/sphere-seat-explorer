@@ -26,3 +26,11 @@
 .model-views-list>div {flex-wrap:wrap;}
 .model-views-list>div>a {display:flex;align-items:center;justify-content:space-between;flex:0 0 100%;min-height:44px;box-sizing:border-box;padding:8px 10px;color:#cad1dc;font-size:12px;text-decoration:underline;text-underline-offset:3px;}
 .model-views-list>div>a:focus-visible {outline:2px solid #fff;outline-offset:2px;}
+
+.vegas-saved-dialog .model-views-list>div>button:first-child {grid-template-columns:minmax(0,1fr);}
+.vegas-saved-dialog .vegas-side-by-side {margin-top:16px;background:transparent;border-color:#707c8e;}
+.vegas-official-guide {display:flex;align-items:center;min-height:44px;font-size:14px;text-decoration:underline;text-underline-offset:3px;}
+.vegas-saved-dialog>.vegas-official-guide {margin-top:12px;color:#cad1dc;}
+.ticket-info small {font-size:12px;line-height:1.5;}
+
+.scene-area .track-demo>button,.scene-area .scene-controls>summary {min-height:44px;box-sizing:border-box;}
