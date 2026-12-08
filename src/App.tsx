@@ -1,3 +1,6 @@
+import VegasSavedViews,{VEGAS_CIRCUIT_GUIDE} from './VegasSavedViews';
+import {readVegasViews,writeVegasViews} from './vegasComparison';
+import UiIcon from './UiIcon';
 import useViewSharing from './useViewSharing';
 import ShareLinkDialog from './ShareLinkDialog';
 import {raceLighting} from './raceLighting';
@@ -322,29 +325,9 @@ export default function App({
   const initial = useRef(readUrl(window.location.search)).current;
   const [selection, setSelection] = useState<Selection>(initial.current),
     [mode, setMode] = useState<Mode>(initial.mode),
-    [saved, setSaved] = useState<Selection[]>(() => {
-      if (initial.hasComparison) return initial.saved;
-      try {
-        const parsed = JSON.parse(
-          localStorage.getItem("sphere-shortlist-v1") || "[]",
-        );
-        return Array.isArray(parsed)
-          ? parsed
-              .filter(
-                (s) =>
-                  s &&
-                  stands.some((t) => t.id === s.stand) &&
-                  typeof s.row === "number" &&
-                  typeof s.seat === "number",
-              )
-              .map(normalize)
-              .filter((s, i, a) => a.findIndex((x) => key(x) === key(s)) === i)
-              .slice(0, 3)
-          : [];
-      } catch {
-        return [];
-      }
-    }),
+    [saved, setSaved] = useState<Selection[]>(() => initial.hasComparison?initial.saved:readVegasViews(season).positions),
+    [savedStored,setSavedStored]=useState(()=>readVegasViews(season).stored),
+    [savedOpen,setSavedOpen]=useState(false),
     [reset, setReset] = useState(0),
     [dialog, setDialog] = useState<DialogKind>(null),
     [notice, setNotice] = useState(""),
@@ -421,13 +404,8 @@ export default function App({
     window.addEventListener("popstate", pop);
     return () => window.removeEventListener("popstate", pop);
   }, []);
-  useEffect(() => {
-    try {
-      localStorage.setItem("sphere-shortlist-v1", JSON.stringify(saved));
-    } catch {
-      /* Browsing still works when local storage is unavailable. */
-    }
-  }, [saved]);
+  useEffect(()=>{setSavedStored(writeVegasViews(season,saved));},[saved,season]);
+  useEffect(()=>{if(savedOpen||dialog)window.dispatchEvent(new Event('apexreplaypause'));},[savedOpen,dialog]);
   useEffect(() => {
     if (dialog && !dialogRef.current?.open) dialogRef.current?.showModal();
     else if (!dialog) dialogRef.current?.close();
@@ -564,11 +542,11 @@ export default function App({
                   selection={selection}
                   mode={mode}
                   reset={reset}
-                  playing={historyOpen||referencesOpen ? false : playing}
+                  playing={historyOpen||referencesOpen||savedOpen||dialog ? false : playing}
                   replay={replay}
                   atmosphere={atmosphere}
                   sphereDisplay={sphereDisplay}
-                  ambientMotion={!reducedMotion}
+                  ambientMotion={!reducedMotion&&!savedOpen&&!dialog}
                   onSelect={(s) =>
                     navigate({ ...s, party: selection.party }, "seat")
                   }
@@ -721,6 +699,7 @@ export default function App({
           </div>
           <SpectatorReferences open={referencesOpen} onClose={()=>setReferencesOpen(false)} venue="las-vegas" area={["A","B","C","D","E"].includes(selection.stand)?"sphere":selection.stand==="M"?"main":selection.stand==="H"?"turn-17":"turn-3-4"} areaName={stand.name} season={season}/>
           <div className="track-demo">
+            <button className="vegas-saved-trigger" aria-label="Saved views" onClick={()=>setSavedOpen(true)}><UiIcon name="compare"/>Saved <span>{saved.length}/3</span></button>
             {!historyOpen&&<button onClick={()=>setReferencesOpen(true)}>Photos & fan reports</button>}
             <button aria-pressed={historyOpen} onClick={() => setHistoryOpen(!historyOpen)}>Historical race</button>
             {!historyOpen && <button aria-pressed={playing} onClick={() => setPlaying(!playing)}>
@@ -1072,18 +1051,20 @@ export default function App({
               <span>{saved.length}/3</span>
             </button>
             <div className="ticket-info">
-              <span>Planning your next race?</span>
+              <span>2026 reference layout</span>
               <a
-                href="https://www.f1lasvegasgp.com/tickets/grandstands/t-mobile-grandstands/"
+                href={VEGAS_CIRCUIT_GUIDE}
                 target="_blank"
                 rel="noreferrer"
               >
-                Official ticket information
+                Official circuit guide
               </a>
+              <small>Current ticket offers may be for another year. Match the event and viewing area before booking.</small>
             </div>
           </div>
         </aside>
       </main>
+      <VegasSavedViews open={savedOpen} selection={selection} saved={saved} stored={savedStored} onClose={()=>setSavedOpen(false)} onToggle={()=>{const next=isSaved?saved.filter(position=>key(position)!==key(selection)):addSaved(saved,selection);navigate(selection,mode,next,true);}} onSelect={position=>{navigate(position,"seat");setFlat(false);setPanelOpen(false);}} onRemove={id=>navigate(selection,mode,saved.filter(position=>key(position)!==id),true)} onCompare={()=>{setSavedOpen(false);setDialog("compare");}}/>
       <ShareLinkDialog url={sharing.manualUrl} onClose={sharing.closeManual}/>
       <footer className="status-bar">
         <span>
@@ -1258,6 +1239,7 @@ export default function App({
                     </label>
                   </div>
                 </div>
+                <p className="dialog-description">{savedStored?"Saved on this device for this season.":"Storage unavailable. Kept for this visit."}</p>
                 <div className="comparison-grid">
                   {saved.map((s) => {
                     const st = getStand(s.stand);
@@ -1310,6 +1292,7 @@ export default function App({
                               <dd>Not available</dd>
                             </div>
                           </dl>
+                          <a className="vegas-official-guide" href={VEGAS_CIRCUIT_GUIDE} target="_blank" rel="noreferrer">Official circuit guide</a>
                           <button
                             className="primary-button"
                             onClick={() => {
