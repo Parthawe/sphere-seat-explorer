@@ -69,5 +69,19 @@
     "Forced Metal on this host produces black captures; these results verify DOM controls and scene state, not visual output.",
     "Representative Japan outline and China stand scenes were inspected separately with Chromium default rendering.",
     "No new physical seat coordinates or venue geometry is certified."
+  ],
+  "renderedPreviewPass": {
+    "backend": "Chromium default; no forced Metal",
+    "viewport": [
+      390,
+      844
+    ],
+    "capturedEditions": 47,
+    "runtimeOrShaderErrors": 0,
+    "scope": "Expanded views: 10 detailed-model stand overviews, 2 Vegas reference seated views and 35 outline studies. Mobile screenshots inspected together; not a sightline or actual seat inventory verification."
+  },
+  "additionalChecks": [
+    "Vegas settings opened and Sphere display checked at both viewport sizes in both seasons.",
+    "Outline motion checked with Chromium default backend, including first rendered radius updates for preference changes and requests made with reduced motion already active."
   ]
 }
