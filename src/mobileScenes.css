@@ -33,3 +33,5 @@
  .circuit-model-stage .circuit-photo-trigger,.circuit-model-stage .circuit-seat-zoom {right:max(20px,env(safe-area-inset-right));}
  .circuit-model-stage .circuit-camera-modes {right:calc(max(20px,env(safe-area-inset-right)) + 56px);}
 }
+
+.scene-area .scene-controls select {min-height:44px;}

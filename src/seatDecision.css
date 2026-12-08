@@ -1,5 +1,5 @@
 /* Keep the selected viewing area and its geographic context inside the scene. */
-.circuit-model-heading .scene-bank-choice {display:block;width:min(440px,100%);min-height:44px;margin:0 0 8px;padding:5px 42px 5px 10px;background-color:#111a28;color:#fff;border:1px solid #707c8e;border-radius:3px;font:400 clamp(20px,2.3vw,28px)/1.2 var(--font-ui);text-overflow:ellipsis;}
+.circuit-model-heading .scene-bank-choice {pointer-events:auto;display:block;width:min(440px,100%);min-height:44px;margin:0 0 8px;padding:5px 42px 5px 10px;background-color:#111a28;color:#fff;border:1px solid #707c8e;border-radius:3px;font:400 clamp(20px,2.3vw,28px)/1.2 var(--font-ui);text-overflow:ellipsis;}
 .circuit-model-heading:has(h1:not(.sr-only)) .scene-bank-choice {font-size:16px;margin-top:8px;}
 .circuit-model-heading .scene-bank-choice option {background:#111a28;color:#fff;}
 .seat-look-options {position:absolute;z-index:3;left:var(--panel-inset,24px);top:calc(var(--scene-heading-bottom,140px) + var(--scene-camera-height,52px) + 24px);display:flex;gap:4px;}
